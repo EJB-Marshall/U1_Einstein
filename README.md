@@ -1,4 +1,4 @@
-# CubedSphere_Fortran
+# U1_Einstein
 A Fortran library to solve the Einstein-matter equations in U(1) symmetry on a torus. 
 
 The code evolves the Einstein equations using the U(1) symmetric orthonormal frame formalism derived in "Turbulence, Norm Inflation, and the Rendall Instability for the Einstein-Euler System with Positive Cosmological Constant" by Elliot Marshall, arXiv:2607.11375. See that paper and the references within for further details.
