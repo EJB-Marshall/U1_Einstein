@@ -6,7 +6,7 @@ import h5py
 
 ### Load HDF File
 # Output_1 = h5py.File('../HDF_Files/PSearch_K0p95/PSearch_N400_K0p95_Lmbda1_eps1p000e-05.hdf5', 'r')
-Output_1 = h5py.File('../HDF_Files/vacuum_test_N200_eps5p0.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/test_polytropic_N100_K0p2_n5p0.hdf5', 'r')
 
 # Load solution data
 soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -14,10 +14,10 @@ soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
 ### Load auxiliary variables
 aux = Output_1['Aux'][:]
 K = aux[0]
-lmbda = aux[1]
+n_param = aux[1]
 
 print(f"K = {K}")
-print(f'Lambda = {lmbda}')
+print(f'n = {n_param}')
 
 ### Load time data and computational coordinates 
 t = Output_1['Time'][:]
@@ -56,7 +56,7 @@ nhat = soln[:,15,:,:]
 n_plus = soln[:,16,:,:]
 n_times = soln[:,17,:,:]
 T_00 = soln[:,18,:,:]
-T_01= soln[:,19,:,:]
+T_01 = soln[:,19,:,:]
 T_02 = soln[:,20,:,:]
 T_03 = soln[:,21,:,:]
 
@@ -282,7 +282,7 @@ plt.plot(t,np.max(np.abs(sigma_scalar),axis=(1,2)),'x-',label=r'$\max |\sigma_{A
 plt.plot(t,np.max(np.abs(ricci_scalar_3),axis=(1,2)),label=r'$\max |{}^{(3)}R|$')
 plt.plot(t,np.max(np.abs(T_00),axis=(1,2)),label=r'$\max |T_{00}|$')
 plt.plot(t,np.max(np.abs(max_frame_comp),axis=(1,2)),label=r'$\max |e_{A}^{\Omega}|$')
-# plt.plot(t,np.max(np.abs(np.sqrt(nu_norm)),axis=(1,2)),label=r'$\max |\nu|$')
+plt.plot(t,np.max(np.abs(T_01),axis=(1,2)),label=r'$\max |T_{01}|$')
 plt.xlabel(r'$t$')
 plt.yscale('log')
 plt.legend()
@@ -309,53 +309,53 @@ plt.show()
 # fig, ax = plt.subplots()
 
 
-j = 0
-var = 14
+# j = 0
+# var = 19
 
 
-vmin = soln[:,var,:,:].min()
-vmax = soln[:,var,:,:].max()
-for i in range(0,np.shape(t)[0],1):
+# vmin = soln[:,var,:,:].min()
+# vmax = soln[:,var,:,:].max()
+# for i in range(0,np.shape(t)[0],1):
    
     
-    # Clear previous contour collections
-    # for coll in ax.collections:
-    #     coll.remove()
+#     # Clear previous contour collections
+#     # for coll in ax.collections:
+#     #     coll.remove()
 
-    # vmin = soln[:,i,var,:,:].min()
-    # vmax = soln[:,i,var,:,:].max()
+#     # vmin = soln[:,i,var,:,:].min()
+#     # vmax = soln[:,i,var,:,:].max()
 
-    # vmin = prims[:,i,var,:,:].min()
-    # vmax = prims[:,i,var,:,:].max()
+#     # vmin = prims[:,i,var,:,:].min()
+#     # vmax = prims[:,i,var,:,:].max()
 
-    # vmin = density_grad[:,i,:,:].min()
-    # vmax = density_grad[:,i,:,:].max()    
+#     # vmin = density_grad[:,i,:,:].min()
+#     # vmax = density_grad[:,i,:,:].max()    
 
-    # vmin = u_norm[:,i,:,:].min()
-    # vmax = u_norm[:,i,:,:].max()   
+#     # vmin = u_norm[:,i,:,:].min()
+#     # vmax = u_norm[:,i,:,:].max()   
     
 
-    # Create contour levels
-    # levels = np.linspace(vmin, vmax, 120)
-    # levels = np.linspace(0.2, 3.0, 80)
-    # levels = np.linspace(-1, 1, 100)
-    # levels = np.linspace(0.0, 1.0, 200)
+#     # Create contour levels
+#     # levels = np.linspace(vmin, vmax, 120)
+#     # levels = np.linspace(0.2, 3.0, 80)
+#     # levels = np.linspace(-1, 1, 100)
+#     # levels = np.linspace(0.0, 1.0, 200)
 
-    # "Conserved" Variables
-    plt.contourf(x_coords,y_coords,soln[i,0,:,:], levels=100)
-    # plt.contourf(x_coords,y_coords,nu_norm[i,:,:], levels=100)
-    # plt.contourf(x_coords,y_coords,nu1[i,:,:], levels=100)
-    # plt.contourf(x_coords,y_coords,nu2[i,:,:], levels=100)
-    # plt.contourf(x_coords,y_coords,density_grad[i,:,:], levels=100)
-    # plt.contourf(x_coords,y_coords,zeta[i,:,:], levels=300)
+#     # "Conserved" Variables
+#     plt.contour(x_coords,y_coords,T_01[i,:,:], levels=100)
+#     # plt.contourf(x_coords,y_coords,nu_norm[i,:,:], levels=100)
+#     # plt.contourf(x_coords,y_coords,nu1[i,:,:], levels=100)
+#     # plt.contourf(x_coords,y_coords,nu2[i,:,:], levels=100)
+#     # plt.contourf(x_coords,y_coords,density_grad[i,:,:], levels=100)
+#     # plt.contourf(x_coords,y_coords,zeta[i,:,:], levels=300)
 
 
-    plt.title("t = " +str(t[i]))
-    plt.colorbar()
-    plt.draw()
-    plt.pause(0.01)
-    plt.cla()
-    plt.clf()
+#     plt.title("t = " +str(t[i]))
+#     plt.colorbar()
+#     plt.draw()
+#     plt.pause(0.01)
+#     plt.cla()
+#     plt.clf()
 
 
 
@@ -429,19 +429,19 @@ for i in range(0,np.shape(t)[0],1):
 #-----------------------------------
 # 3D Plot Animation
 #-----------------------------------
-# var = 1
-# fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
-# skip = 4
-# for i in range(np.shape(t)[0]):
+var = 14
+fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+skip = 2
+for i in range(np.shape(t)[0]):
 
     
-#         CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],soln[0,i,var,::skip,::skip], cmap=cm.coolwarm)
-#         # plt.colorbar()
-#         ax.set_zlim(-0.1,0.1)
-#         plt.draw()
-#         plt.title(t[i])
-#         plt.pause(0.01)
-#         ax.cla()
+        CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],e11[i,::skip,::skip], cmap=cm.coolwarm)
+        # plt.colorbar()
+        # ax.set_zlim(-0.1,0.1)
+        plt.draw()
+        plt.title(t[i])
+        plt.pause(0.01)
+        ax.cla()
 
 
 

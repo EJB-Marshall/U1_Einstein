@@ -19,9 +19,8 @@ module einstein_euler_initial_data_mod
         real(dp), allocatable :: sigma_plus(:,:), sigma_minus(:,:), sigma_times(:,:), sigma2(:,:), sigma3(:,:)
         real(dp), allocatable :: ahat1(:,:), ahat2(:,:), H(:,:), nhat(:,:), n_plus(:,:), n_times(:,:)
         real(dp), allocatable :: nu1(:,:), nu2(:,:), nu3(:,:), Z_plus(:,:), Z_minus(:,:), Z_2(:,:), rho(:,:)
-        real(dp), allocatable :: T_00(:,:), T_01(:,:), T_02(:,:), T_03(:,:) ! Stress-energy tensor with both indices up!
+        real(dp), allocatable :: T_00(:,:), T_01(:,:), T_02(:,:), T_03(:,:), pressure(:,:), Gamma2(:,:), nu_norm(:,:) ! Stress-energy tensor with both indices up!
         real(dp) :: dx,dy, K, n, a1, a2, a3, a4, a5, b1, b2, b3, a, eps, tol, omega
-        real(dp) :: x0, y0, x1, y1, width ! Gaussian parameters
         real(dp) :: lap_psi, denom, lap_dpsi,Jdpsi, inner_tol,inner_res(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         real(dp) :: res(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), df(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), dpsi(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), dpsi0(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
 
@@ -34,8 +33,8 @@ module einstein_euler_initial_data_mod
         ! Allocate shape of initial data
         allocate(e11, e12, e13, e21, e22, e23, e33,&
                 sigma_plus, sigma_minus, sigma_times, sigma2, sigma3, &
-                ahat1, ahat2, H, nhat, n_plus, n_times, rho, nu1, &
-                nu2, nu3, T_00, T_01, T_02, T_03, Z_minus, Z_plus, Z_2,  mold=psi)
+                ahat1, ahat2, H, nhat, n_plus, n_times, Z_minus, Z_plus, Z_2, &
+                rho, nu1, nu2, nu3, T_00, T_01, T_02, T_03, pressure, nu_norm, Gamma2,  mold=psi)
 
         !-----------------------------------------------
         ! Specify Initial Data Using Conformal Method
@@ -44,7 +43,7 @@ module einstein_euler_initial_data_mod
         
         ! Perturbation Parameters
         a = 1.0_dp
-        eps = 0.01_dp
+        eps = 1e-2_dp
         ! eps = aux3 ! Used for parameter search runs
         print *, "eps = ", eps
         a1 = a
@@ -60,7 +59,7 @@ module einstein_euler_initial_data_mod
         ! Set initial values for n, sigma, H, zeta, nu^{A}
 
         !------------------- Initial Data for Turbulence and Norm Inflation tests -----------------------
-        H = a1 
+        H = a1
         rho = a2 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
         T_00 = rho
         Z_plus = a3
@@ -80,6 +79,26 @@ module einstein_euler_initial_data_mod
         T_01 = 0.0_dp
         T_02 = 0.0_dp
         T_03 = 0.0_dp
+
+
+        !----------- Vacuum Test Initial Data -------------
+        ! H = a1 
+        ! rho = 0.0_dp
+        ! T_00 = 0.0_dp
+        ! Z_plus = 1.0_dp
+        ! Z_minus = 1.0_dp + b2*sin(patches%cgrid%coordinates_x)
+        ! Z_2 = 1.0_dp + b3*sin(patches%cgrid%coordinates_y)
+        ! sigma_plus = 0.0_dp
+        ! sigma_minus = 0.0_dp
+        ! sigma_times = 0.0_dp
+        ! sigma2 = 0.0_dp
+        ! sigma3 = 0.0_dp
+        ! nhat = 0.0_dp
+        ! n_plus = 0.0_dp
+        ! n_times = 0.0_dp
+        ! nu1 = 0.0_dp
+        ! nu2 = 0.0_dp
+        ! nu3 = 0.0_dp
 
 
         ! ! Initial guess for psi:
@@ -251,6 +270,14 @@ module einstein_euler_initial_data_mod
         ! nu2 = 0.0_dp
         ! nu3 = 0.0_dp
         ! zeta = 0.0_dp
+
+        ! Compute Fluid Variable:
+        nu_norm = nu1**2 + nu2**2 + nu3**2
+        Gamma2 = 1.0_dp/(1.0_dp - nu_norm)
+        pressure = K*rho**((1.0_dp + n)/n)
+        T_01 = Gamma2*(rho + pressure)*nu1
+        T_02 = Gamma2*(rho + pressure)*nu2
+        T_03 = Gamma2*(rho + pressure)*nu3
 
 
         ! Save variables to patch

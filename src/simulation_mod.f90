@@ -62,7 +62,7 @@ module simulation_mod
         time_buffer(buffer_index) = this%t0
 
         ! Adjust how frequently we save data
-        tsave = 0.1_dp ! Save every tsave increments of coordinate time
+        tsave = this%t0 ! Save every tsave increments of coordinate time
 
         ! Initialise HDF5 File
         call initialise_hdf(trim(this%filename),this%patches,buffer_size)
@@ -93,6 +93,9 @@ module simulation_mod
 
             ! Access the speed stored in each patch's specific system instance
             CS_max = max(CS_max, this%patches%system%CS_x, this%patches%system%CS_y)
+
+            ! print *, "CS_x = ", this%patches%system%CS_x
+            ! print *, "CS_y = ", this%patches%system%CS_y
 
             dt = min(this%CFL*this%patches%cgrid%dx/CS_max,&
                     this%CFL*this%patches%cgrid%dx)

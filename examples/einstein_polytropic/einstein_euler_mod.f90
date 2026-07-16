@@ -166,6 +166,7 @@ module einstein_euler_mod
         Gamma2 = 1.0_dp/(1.0_dp - (nu1**2 + nu2**2 + nu3**2))
         rho = (cons(:,:,1) + p_new*(1.0_dp-Gamma2))/Gamma2
 
+
         ! Update primitives array
         prims(:,:,1) = rho
         prims(:,:,2) = nu1
@@ -198,7 +199,7 @@ module einstein_euler_mod
                 cons(i,j,1) = Gamma2*(rho + pressure) - pressure
                 cons(i,j,2) = Gamma2*(rho + pressure)*nu1
                 cons(i,j,3) = Gamma2*(rho + pressure)*nu2
-                cons(i,j,3) = Gamma2*(rho + pressure)*nu3
+                cons(i,j,4) = Gamma2*(rho + pressure)*nu3
 
             end do
         end do
@@ -303,6 +304,8 @@ module einstein_euler_mod
                 char_speed_x_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus), &
                                             abs(lam1_minus), abs(lam2_minus), abs(lam3_minus), abs(lam4_minus))
 
+                ! char_speed_x_total(i,j) = max(abs(lam4_plus), abs(lam4_minus))
+
 
 
             end do
@@ -331,7 +334,7 @@ module einstein_euler_mod
         real(dp) :: nu_norm_plus, nu_norm_minus, Gamma2_plus, Gamma2_minus
         real(dp) :: alpha_plus, e11_plus, e12_plus, e21_plus, e22_plus
         real(dp) :: alpha_minus, e11_minus, e12_minus, e21_minus, e22_minus
-        real(dp) :: pressure_plus, pressure_minus, cs2_plus, cs2_minus
+        real(dp) :: cs2_plus, cs2_minus
         real(dp) :: lam1_plus, lam2_plus, lam3_plus, lam4_plus, lam1_minus, lam2_minus, lam3_minus, lam4_minus
         integer :: i, j
 
@@ -345,7 +348,6 @@ module einstein_euler_mod
                 nu3_plus = prims_plus_y(i,j,4)
                 nu_norm_plus = nu1_plus**2 + nu2_plus**2 + nu3_plus**2
                 Gamma2_plus = 1.0_dp/(1.0_dp - nu_norm_plus)
-                pressure_plus = this%K*rho_plus**((this%n+1.0_dp)/(this%n))
                 alpha_plus = grav_plus_y(i,j,1)
                 e11_plus = grav_plus_y(i,j,2)
                 e12_plus = grav_plus_y(i,j,3)
@@ -365,7 +367,6 @@ module einstein_euler_mod
                 e12_minus = grav_minus_y(i,j,3)
                 e21_minus = grav_minus_y(i,j,4)
                 e22_minus = grav_minus_y(i,j,5)
-                pressure_minus = this%K*rho_minus**((this%n+1.0_dp)/(this%n))
                 cs2_minus = (this%n + 1.0_dp)/(this%n)*this%K*rho_minus**(1/this%n)
 
                 ! Euler lambda 1
@@ -407,6 +408,9 @@ module einstein_euler_mod
 
                 char_speed_y_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus), &
                                             abs(lam1_minus), abs(lam2_minus), abs(lam3_minus), abs(lam4_minus))
+
+
+                ! char_speed_y_total(i,j) = max(abs(lam4_plus), abs(lam4_minus))
 
 
 
@@ -466,12 +470,13 @@ module einstein_euler_mod
                 nu3_minus = prims_minus_x(i,j,4)
                 nu_norm_minus = nu1_minus**2 + nu2_minus**2 + nu3_minus**2
                 Gamma2_minus = 1.0_dp/(1.0_dp - nu_norm_minus)
+                pressure_minus = this%K*rho_minus**((this%n+1.0_dp)/(this%n))
                 alpha_minus = grav_minus_x(i,j,1)
                 e11_minus = grav_minus_x(i,j,2)
                 e12_minus = grav_minus_x(i,j,3)
                 e21_minus = grav_minus_x(i,j,4)
                 e22_minus = grav_minus_x(i,j,5)
-                pressure_minus = this%K*rho_minus**((this%n+1.0_dp)/(this%n))
+                
 
 
                 T_01_plus = Gamma2_plus*(rho_plus + pressure_plus)*nu1_plus
@@ -493,16 +498,16 @@ module einstein_euler_mod
 
                 ! Compute fluxes
                 flux_F1_plus(i,j,1) = alpha_plus*(e11_plus*T_01_plus + e21_plus*T_02_plus)
-                flux_F1_minus(i,j,1) = alpha_minus*(e11_minus*T_01_minus + e21_plus*T_02_minus)
+                flux_F1_minus(i,j,1) = alpha_minus*(e11_minus*T_01_minus + e21_minus*T_02_minus)
 
                 flux_F1_plus(i,j,2) = alpha_plus*(e11_plus*T_11_plus + e21_plus*T_12_plus)
-                flux_F1_minus(i,j,2) = alpha_minus*(e11_minus*T_11_minus + e21_plus*T_12_minus)
+                flux_F1_minus(i,j,2) = alpha_minus*(e11_minus*T_11_minus + e21_minus*T_12_minus)
 
                 flux_F1_plus(i,j,3) = alpha_plus*(e11_plus*T_12_plus + e21_plus*T_22_plus)
-                flux_F1_minus(i,j,3) = alpha_minus*(e11_minus*T_12_minus + e21_plus*T_22_minus)
+                flux_F1_minus(i,j,3) = alpha_minus*(e11_minus*T_12_minus + e21_minus*T_22_minus)
 
                 flux_F1_plus(i,j,4) = alpha_plus*(e11_plus*T_13_plus + e21_plus*T_23_plus)
-                flux_F1_minus(i,j,4) = alpha_minus*(e11_minus*T_13_minus + e21_plus*T_23_minus)
+                flux_F1_minus(i,j,4) = alpha_minus*(e11_minus*T_13_minus + e21_minus*T_23_minus)
 
             end do
         end do
@@ -579,16 +584,16 @@ module einstein_euler_mod
 
                 ! Compute fluxes
                 flux_F2_plus(i,j,1) = alpha_plus*(e12_plus*T_01_plus + e22_plus*T_02_plus)
-                flux_F2_minus(i,j,1) = alpha_minus*(e12_minus*T_01_minus + e22_plus*T_02_minus)
+                flux_F2_minus(i,j,1) = alpha_minus*(e12_minus*T_01_minus + e22_minus*T_02_minus)
 
                 flux_F2_plus(i,j,2) = alpha_plus*(e12_plus*T_11_plus + e22_plus*T_12_plus)
-                flux_F2_minus(i,j,2) = alpha_minus*(e12_minus*T_11_minus + e22_plus*T_12_minus)
+                flux_F2_minus(i,j,2) = alpha_minus*(e12_minus*T_11_minus + e22_minus*T_12_minus)
 
                 flux_F2_plus(i,j,3) = alpha_plus*(e12_plus*T_12_plus + e22_plus*T_22_plus)
-                flux_F2_minus(i,j,3) = alpha_minus*(e12_minus*T_12_minus + e22_plus*T_22_minus)
+                flux_F2_minus(i,j,3) = alpha_minus*(e12_minus*T_12_minus + e22_minus*T_22_minus)
 
                 flux_F2_plus(i,j,4) = alpha_plus*(e12_plus*T_13_plus + e22_plus*T_23_plus)
-                flux_F2_minus(i,j,4) = alpha_minus*(e12_minus*T_13_minus + e22_plus*T_23_minus)
+                flux_F2_minus(i,j,4) = alpha_minus*(e12_minus*T_13_minus + e22_minus*T_23_minus)
 
             end do
         end do
@@ -640,8 +645,6 @@ module einstein_euler_mod
                     T_13_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_22_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_23_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz),&
                     T_33_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
 
-        
-        real(dp) :: lmbda ! Cosmological constant
 
         ! Gauge Variables
         real(dp) :: alpha(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
@@ -676,9 +679,9 @@ module einstein_euler_mod
         T_02 = u(:,:,21)
         T_03 = u(:,:,22)
         rho = prims(:,:,1)
-        nu1 = prims(:,:,1)
-        nu2 = prims(:,:,1)
-        nu3 = prims(:,:,1)
+        nu1 = prims(:,:,2)
+        nu2 = prims(:,:,3)
+        nu3 = prims(:,:,4)
 
         ! Gauge Quantities 
         alpha = 1.0_dp
@@ -694,7 +697,7 @@ module einstein_euler_mod
         pressure = K*rho**((n + 1.0_dp)/n)
         
 
-        ! Compute *Total* Stress-Energy Tensor Components (Both indices down!)
+        ! ! Compute *Total* Stress-Energy Tensor Components (Both indices down!)
         T_00_down = T_00
         T_01_down = -T_01
         T_02_down = -T_02
@@ -724,6 +727,19 @@ module einstein_euler_mod
         ! T_22 = -lmbda
         ! T_23 = 0.0_dp
         ! T_33 = -lmbda
+
+
+        ! Stress-Energy Components for Vacuum
+        ! T_00_down = 0.0_dp
+        ! T_01_down = 0.0_dp
+        ! T_02_down = 0.0_dp
+        ! T_03_down = 0.0_dp
+        ! T_11_down = 0.0_dp
+        ! T_12_down = 0.0_dp
+        ! T_13_down = 0.0_dp
+        ! T_22_down = 0.0_dp
+        ! T_23_down = 0.0_dp
+        ! T_33_down = 0.0_dp
 
 
         !---------------- Frame Coordinate Components -------------!
@@ -765,17 +781,17 @@ module einstein_euler_mod
 
         sources(:,:,13) = -H*(1.0_dp/Sqrt3*udot1 + ahat1) - 2.0_dp*sigma_plus*(1.0_dp/TwoSqrt3*udot1 + 2.0_dp*ahat1) + sigma3*(0.5_dp*udot1 + TwoSqrt3*ahat2) &
                         + Omega3*(1.0_dp/TwoSqrt3*udot1 - ahat2) - TwoSqrt3*n_times*sigma_minus - Sqrt3*nhat*sigma3 - TwoSqrt3*n_plus*sigma_times &
-                        + 1.0_dp/Sqrt3*T_01
+                        + 1.0_dp/Sqrt3*T_01_down
 
         sources(:,:,14) = -H*(1.0_dp/Sqrt3*udot2 + ahat2) + (sigma_plus + Sqrt3*sigma_minus)*(1.0_dp/TwoSqrt3*udot2 + 2.0_dp*ahat2) &
                         + sigma3*(0.5_dp*udot1 + TwoSqrt3*ahat1) - Omega3*(1.0_dp/TwoSqrt3*udot1 - ahat1) - nhat*(3.0_dp*sigma_plus - Sqrt3*sigma_minus) &
-                        + Sqrt3*n_times*sigma3 +  TwoSqrt3*n_plus*sigma2 + 1.0_dp/Sqrt3*T_02
+                        + Sqrt3*n_times*sigma3 +  TwoSqrt3*n_plus*sigma2 + 1.0_dp/Sqrt3*T_02_down
 
 
         sources(:,:,15) = -0.5_dp*H**2 + 1.0_dp/3.0_dp*udot1*(udot1 - TwoSqrt3*ahat1) + 1.0_dp/3.0_dp*udot2*(udot2 - TwoSqrt3*ahat2) &
                         - 5.0_dp/2.0_dp*(sigma_plus**2 + sigma_minus**2 + sigma2**2 + sigma3**2 + sigma_times**2) &
                         - 3.0_dp/2.0_dp*(ahat1**2 + ahat2**2) - 0.5_dp*(nhat**2 + n_times**2 + n_plus**2) &
-                        - 1.0_dp/3.0_dp*T_00 - 1.0_dp/6.0_dp*(T_11_down + T_22_down + T_33_down)
+                        - 1.0_dp/3.0_dp*T_00_down - 1.0_dp/6.0_dp*(T_11_down + T_22_down + T_33_down)
 
         sources(:,:,16) = -nhat*(sigma_plus + Sqrt3*sigma_minus + H) - n_times*(Omega3 - Sqrt3*sigma3) + 1.0_dp/TwoSqrt3*udot1*(Omega3 + Sqrt3*sigma3) &
                         + 1.0_dp/TwoSqrt3*udot2*(-3.0_dp*sigma_plus + Sqrt3*sigma_minus)
@@ -787,6 +803,26 @@ module einstein_euler_mod
 
 
         !---------------- Fluid Source -----------------------!
+
+
+        ! Compute *Total* Stress-Energy Tensor Components (Both indices down!)
+        ! T_00_down = T_00
+        ! T_01_down = -T_01
+        ! T_02_down = -T_02
+        ! T_03_down = -T_03
+        ! T_11_down = Gamma2*(rho + pressure)*nu1**2 + pressure
+        ! T_12_down = Gamma2*(rho + pressure)*nu1*nu2
+        ! T_13_down = Gamma2*(rho + pressure)*nu1*nu3
+        ! T_22_down = Gamma2*(rho + pressure)*nu2**2 + pressure
+        ! T_23_down = Gamma2*(rho + pressure)*nu2*nu3
+        ! T_33_down = Gamma2*(rho + pressure)*nu3**2 + pressure
+
+        ! T_11 = T_11_down
+        ! T_12 = T_12_down
+        ! T_13 = T_13_down
+        ! T_22 = T_22_down
+        ! T_23 = T_23_down
+        ! T_33 = T_33_down
 
         sources(:,:,19) = udot1*(T_01*e11 + T_02*e21) + udot2*(T_01*e12 + T_02*e22) - 3.0_dp*H*T_00 + 2.0_dp*(Sqrt3*ahat1 - udot1)*T_01 + 2.0_dp*(Sqrt3*ahat2 - udot2)*T_02 &
                         - H*(T_11 + T_22 + T_33) + 2.0_dp*sigma_plus*T_11 - (sigma_plus + Sqrt3*sigma_minus)*T_22 - (sigma_plus - Sqrt3*sigma_minus)*T_33 - TwoSqrt3*sigma3*T_12 &
@@ -803,6 +839,12 @@ module einstein_euler_mod
 
         sources(:,:,22) = udot1*(T_13*e11 + T_23*e21) + udot2*(T_13*e12 + T_23*e22) - (4.0_dp*H + sigma_plus - Sqrt3*sigma_minus)*T_03 + (3.0_dp*Sqrt3*ahat1 - udot1)*T_13 &
                         + (3.0_dp*Sqrt3*ahat2 - udot2)*T_23 - Sqrt3*n_times*T_13 + Sqrt3*nhat*T_23
+
+
+        ! sources(:,:,19) = 0.0_dp
+        ! sources(:,:,20) = 0.0_dp
+        ! sources(:,:,21) = 0.0_dp
+        ! sources(:,:,22) = 0.0_dp
 
 
     end subroutine compute_sources
@@ -939,6 +981,10 @@ module einstein_euler_mod
         udot1 = 0.0_dp
         udot2 = 0.0_dp
 
+        ! print *, "---------------"
+        ! print *, "t =", t
+        ! print *, "---------------"
+
 
 
         !#---------------------------------------
@@ -976,9 +1022,9 @@ module einstein_euler_mod
         !----------------------------------------
 
         rho = prims(:,:,1)
-        nu1 = prims(:,:,1)
-        nu2 = prims(:,:,1)
-        nu3 = prims(:,:,1)
+        nu1 = prims(:,:,2)
+        nu2 = prims(:,:,3)
+        nu3 = prims(:,:,4)
 
         ! Auxiliary Fluid Variables
         nu_norm = nu1**2 + nu2**2 + nu3**2
@@ -1000,9 +1046,9 @@ module einstein_euler_mod
         !# Compute characteristic speeds
         !#---------------------------------------
 
-        call compute_characteristic_speeds_x1(this,t,u,alpha,prims_plus_x,prims_minus_x,char_speed_x)
+        call compute_characteristic_speeds_x1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,char_speed_x)
 
-        call compute_characteristic_speeds_x2(this,t,u,alpha,prims_plus_y,prims_minus_y,char_speed_y)
+        call compute_characteristic_speeds_x2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,char_speed_y)
 
         !#---------------------------------------
         !# Compute Source Terms
@@ -1015,9 +1061,9 @@ module einstein_euler_mod
         !# Compute Fluid Fluxes
         !#---------------------------------------
 
-        call compute_flux_F1(this,t,u,alpha,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
+        call compute_flux_F1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
 
-        call compute_flux_F2(this,t,u,alpha,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
+        call compute_flux_F2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
 
         
         call local_lax_friedrichs(cgrid,4,flux_F1_plus,flux_F1_minus,cons_plus_x,cons_minus_x,char_speed_x,flux_F1)
@@ -1099,19 +1145,33 @@ module einstein_euler_mod
 
         ! T^{00}
         dudt(1:Nx,1:Ny,19) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,1) - flux_F2(1:Nx,0:Ny-1,1)) &
-                            + alpha(1:Nx,1:Ny)*(T_01*(Dx1(e11) + Dx2(e12)) + T_02*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,19))
+                            + alpha(1:Nx,1:Ny)*(T_01(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_02(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,19))
 
         ! T^{01}
         dudt(1:Nx,1:Ny,20) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,2) - flux_F1(0:Nx-1,1:Ny,2)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,2) - flux_F2(1:Nx,0:Ny-1,2)) &
-                            + alpha(1:Nx,1:Ny)*(T_11*(Dx1(e11) + Dx2(e12)) + T_12*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,20))
+                            + alpha(1:Nx,1:Ny)*(T_11(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_12(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,20))
 
         ! T^{02}
         dudt(1:Nx,1:Ny,21) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,3) - flux_F1(0:Nx-1,1:Ny,3)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,3) - flux_F2(1:Nx,0:Ny-1,3)) &
-                            + alpha(1:Nx,1:Ny)*(T_12*(Dx1(e11) + Dx2(e12)) + T_22*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,21))
+                            + alpha(1:Nx,1:Ny)*(T_12(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_22(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,21))
 
         ! T^{03}
         dudt(1:Nx,1:Ny,22) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,4) - flux_F1(0:Nx-1,1:Ny,4)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,4) - flux_F2(1:Nx,0:Ny-1,4)) &
-                            + alpha(1:Nx,1:Ny)*(T_13*(Dx1(e11) + Dx2(e12)) + T_23*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,22))
+                            + alpha(1:Nx,1:Ny)*(T_13(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_23(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,22))
+
+
+
+        ! T^{00}
+        ! dudt(1:Nx,1:Ny,19) = alpha(1:Nx,1:Ny)*(e11(1:Nx,1:Ny)*Dx1(T_01) + e12(1:Nx,1:Ny)*Dx2(T_01) + e21(1:Nx,1:Ny)*Dx1(T_02) + e22(1:Nx,1:Ny)*Dx2(T_02)  + sources(1:Nx,1:Ny,19))
+
+        ! ! T^{01}
+        ! dudt(1:Nx,1:Ny,20) =  alpha(1:Nx,1:Ny)*(e11(1:Nx,1:Ny)*Dx1(T_11) + e12(1:Nx,1:Ny)*Dx2(T_11) + e21(1:Nx,1:Ny)*Dx1(T_12) + e22(1:Nx,1:Ny)*Dx2(T_12)   + sources(1:Nx,1:Ny,20))
+
+        ! ! T^{02}
+        ! dudt(1:Nx,1:Ny,21) = alpha(1:Nx,1:Ny)*(e11(1:Nx,1:Ny)*Dx1(T_12) + e12(1:Nx,1:Ny)*Dx2(T_12) + e21(1:Nx,1:Ny)*Dx1(T_22) + e22(1:Nx,1:Ny)*Dx2(T_22)   + sources(1:Nx,1:Ny,21))
+
+        ! ! T^{03}
+        ! dudt(1:Nx,1:Ny,22) = alpha(1:Nx,1:Ny)*(e11(1:Nx,1:Ny)*Dx1(T_13) + e12(1:Nx,1:Ny)*Dx2(T_13) + e21(1:Nx,1:Ny)*Dx1(T_23) + e22(1:Nx,1:Ny)*Dx2(T_23)   + sources(1:Nx,1:Ny,22))
 
 
         ! --------- Vacuum Test ---------
