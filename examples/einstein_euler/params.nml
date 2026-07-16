@@ -1,0 +1,16 @@
+&Grid_Params
+Nx = 200
+Ny = 200
+Ngz = 3
+/
+
+&Sim_Params
+t0 = 0.000000000000000e+00
+tend = 1.500000000000000e+01
+filename = 'vacuum_test_N200_eps5p0.hdf5'
+/
+&Aux_Params
+aux1 = 5.000000000000000e-01
+aux2 = -1.000000000000000e-01
+aux3 = 2.000000000000000e+01
+/

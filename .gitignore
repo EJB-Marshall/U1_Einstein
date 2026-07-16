@@ -1,0 +1,19 @@
+# HDF5 output files
+*.h5
+*.hdf5
+HDF_Files/
+
+# Objects, Modules, Library, and executables
+*.o
+*.mod
+*.a
+main
+
+# Fortran compiler temporaries
+*.f90~
+
+# VS-code settings
+.vscode/
+
+# Mac metadata
+.DS_Store

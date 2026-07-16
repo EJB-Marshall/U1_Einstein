@@ -1,0 +1,622 @@
+import numpy as np
+from matplotlib import pyplot as plt
+from matplotlib import cm
+import h5py
+
+
+### Load HDF File
+# Output_1 = h5py.File('../HDF_Files/PSearch_K0p95/PSearch_N400_K0p95_Lmbda1_eps1p000e-05.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/vacuum_test_N200_eps5p0.hdf5', 'r')
+
+# Load solution data
+soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
+
+### Load auxiliary variables
+aux = Output_1['Aux'][:]
+K = aux[0]
+lmbda = aux[1]
+
+print(f"K = {K}")
+print(f'Lambda = {lmbda}')
+
+### Load time data and computational coordinates 
+t = Output_1['Time'][:]
+x_coords = Output_1['x_coordinates'][:,:].T
+y_coords = Output_1['y_coordinates'][:,:].T
+
+Nx = np.shape(x_coords)[0]
+Ny = np.shape(x_coords)[1]
+
+
+### Compute spatial step
+dx = np.abs(x_coords[2,1]-x_coords[1,1])
+dy = np.abs(y_coords[1,2]-y_coords[1,1])
+
+print(np.shape(soln))
+        
+#------------------------------------------
+# Load Variables
+#------------------------------------------
+e11 = soln[:,0,:,:]
+e12 = soln[:,1,:,:]
+e13 = soln[:,2,:,:]
+e21 = soln[:,3,:,:]
+e22 = soln[:,4,:,:]
+e23 = soln[:,5,:,:]
+e33 = soln[:,6,:,:]
+sigma_plus = soln[:,7,:,:]
+sigma_minus = soln[:,8,:,:]
+sigma_times = soln[:,9,:,:]
+sigma2 = soln[:,10,:,:]
+sigma3 = soln[:,11,:,:]
+ahat1 = soln[:,12,:,:]
+ahat2 = soln[:,13,:,:]
+H = soln[:,14,:,:]
+nhat = soln[:,15,:,:]
+n_plus = soln[:,16,:,:]
+n_times = soln[:,17,:,:]
+T_00 = soln[:,18,:,:]
+T_01= soln[:,19,:,:]
+T_02 = soln[:,20,:,:]
+T_03 = soln[:,21,:,:]
+
+
+#--------------------------------------------
+# Plotting Commands
+#-------------------------------------------
+# plt.rcParams.update({"text.usetex": True,
+#     "font.family": "serif",
+#     "font.serif": "Computer Modern",
+#     "savefig.bbox": "tight",
+#     "savefig.format": "pdf"})
+# plt.rc('font', size=15)
+
+
+#-----------------------------------------
+# Compute norms
+#-----------------------------------------
+def Dx(f,dx,direc):
+    """ This function calculates the first derivative
+        using 4th order finite difference stencils"""
+    h = dx
+    n = np.shape(f)[0]
+    df = np.zeros(np.shape(f))
+
+
+    if direc == 1:
+        # Interior points
+        df[2:n-2,:] = (1/12*f[0:n-4,:]-2/3*f[1:n-3,:]+2/3*f[3:n-1,:]-1/12*f[4:n,:])/(h)
+        
+        # One-sided difference at boundaries
+        df[0,:] = (-25/12*f[0,:] + 4*f[1,:] - 3*f[2,:] + 4/3*f[3,:] -1/4*f[4,:])/(h)
+        df[1,:] = (-25/12*f[1,:] + 4*f[2,:] - 3*f[3,:] + 4/3*f[4,:] -1/4*f[5,:])/(h)
+
+        df[-1,:] = (25/12*f[-1,:] - 4*f[-2,:] + 3*f[-3,:] - 4/3*f[-4,:] +1/4*f[-5,:])/(h)
+        df[-2,:] = (25/12*f[-2,:] - 4*f[-3,:] + 3*f[-4,:] - 4/3*f[-5,:] +1/4*f[-6,:])/(h)
+
+    elif direc == 2:
+        # Interior points
+        df[:,2:n-2] = (1/12*f[:,0:n-4]-2/3*f[:,1:n-3]+2/3*f[:,3:n-1]-1/12*f[:,4:n])/(h)
+        
+        # One-sided difference at boundaries
+        df[:,0] = (-25/12*f[:,0] + 4*f[:,1] - 3*f[:,2] + 4/3*f[:,3] -1/4*f[:,4])/(h)
+        df[:,1] = (-25/12*f[:,1] + 4*f[:,2] - 3*f[:,3] + 4/3*f[:,4] -1/4*f[:,5])/(h)
+
+        df[:,-1] = (25/12*f[:,-1] - 4*f[:,-2] + 3*f[:,-3] - 4/3*f[:,-4] +1/4*f[:,-5])/(h)
+        df[:,-2] = (25/12*f[:,-2] - 4*f[:,-3] + 3*f[:,-4] - 4/3*f[:,-5] +1/4*f[:,-6])/(h)
+
+    
+    return df
+
+def Dx2(f,dx,direc):
+    """ This function calculates the second derivative
+        using 4th order finite difference stencils"""
+    h = dx
+    n = np.shape(f)[0]
+    df = np.zeros(np.shape(f))
+
+
+    if direc == 1:
+        # Interior points
+        df[2:n-2,:] = (-1/12*f[0:n-4,:]+4/3*f[1:n-3,:]-5/2*f[2:n-2]+4/3*f[3:n-1,:]-1/12*f[4:n,:])/(h**2)
+        
+        # One-sided difference at boundaries
+        df[0,:] = (15/4*f[0,:] -77/6*f[1,:] +107/6*f[2,:] -13*f[3,:] +61/12*f[4,:] -5/6*f[5,:])/(h**2)
+        df[1,:] = (15/4*f[1,:] -77/6*f[2,:] +107/6*f[3,:] -13*f[4,:] +61/12*f[5,:] -5/6*f[6,:])/(h**2)
+
+        df[-1,:] = (15/4*f[-1,:] -77/6*f[-2,:] +107/6*f[-3,:] -13*f[-4,:] +61/12*f[-5,:] -5/6*f[-6,:])/(h**2)
+        df[-2,:] = (15/4*f[-2,:] -77/6*f[-3,:] +107/6*f[-4,:] -13*f[-5,:] +61/12*f[-6,:] -5/6*f[-7,:])/(h**2)
+
+    elif direc == 2:
+        # Interior points
+        df[:,2:n-2] = (-1/12*f[:,0:n-4]+4/3*f[:,1:n-3]-5/2*f[:,2:n-2]+4/3*f[:,3:n-1]-1/12*f[:,4:n])/(h**2)
+        
+        # One-sided difference at boundaries
+        df[:,0] = (15/4*f[:,0] -77/6*f[:,1] +107/6*f[:,2] -13*f[:,3] +61/12*f[:,4] -5/6*f[:,5])/(h**2)
+        df[:,1] = (15/4*f[:,1] -77/6*f[:,2] +107/6*f[:,3] -13*f[:,4] +61/12*f[:,5] -5/6*f[:,6])/(h**2)
+
+        df[:,-1] = (15/4*f[:,-1] -77/6*f[:,-2] +107/6*f[:,-3] -13*f[:,-4] +61/12*f[:,-5] -5/6*f[:,-6])/(h**2)
+        df[:,-2] = (15/4*f[:,-2] -77/6*f[:,-3] +107/6*f[:,-4] -13*f[:,-5] +61/12*f[:,-6] -5/6*f[:,-7])/(h**2)
+
+    
+    return df
+
+def Dx3(f,dx,direc):
+    """ This function calculates the third derivative
+        using 4th order finite difference stencils"""
+    h = dx
+    n = np.shape(f)[0]
+    df = np.zeros(np.shape(f))
+
+
+    if direc == 1:
+        # Interior points
+        df[3:n-3,:] = (1/8*f[0:n-6,:]-1*f[1:n-5,:]+13/8*f[2:n-4,:]\
+                    -13/8*f[4:n-2,:]+1*f[5:n-1,:]-1/8*f[6:n,:])/(h**3)
+        
+        # One-sided difference at boundaries
+        df[0,:] = (-49/8*f[0,:] + 29*f[1,:] - 461/8*f[2,:] + 62*f[3,:] -307/8*f[4,:] + 13*f[5,:] - 15/8*f[6,:])/(h**3)
+        df[1,:] = (-49/8*f[1,:] + 29*f[2,:] - 461/8*f[3,:] + 62*f[4,:] -307/8*f[5,:] + 13*f[6,:] - 15/8*f[7,:])/(h**3)
+        df[2,:] = (-49/8*f[2,:] + 29*f[3,:] - 461/8*f[4,:] + 62*f[5,:] -307/8*f[6,:] + 13*f[7,:] - 15/8*f[8,:])/(h**3)
+
+        df[-1,:] = (49/8*f[-1,:] - 29*f[-2,:] + 461/8*f[-3,:] - 62*f[-4,:] + 307/8*f[-5,:] - 13*f[-6,:] + 15/8*f[-7,:])/(h**3)
+        df[-2,:] = (49/8*f[-2,:] - 29*f[-3,:] + 461/8*f[-4,:] - 62*f[-5,:] + 307/8*f[-6,:] - 13*f[-7,:] + 15/8*f[-8,:])/(h**3)
+        df[-3,:] = (49/8*f[-3,:] - 29*f[-4,:] + 461/8*f[-5,:] - 62*f[-6,:] + 307/8*f[-7,:] - 13*f[-8,:] + 15/8*f[-9,:])/(h**3)
+
+    elif direc == 2:
+        # Interior points
+        df[:,3:n-3] = (1/8*f[:,0:n-6]-1*f[:,1:n-5]+13/8*f[:,2:n-4]\
+                    -13/8*f[:,4:n-2]+1*f[:,5:n-1]-1/8*f[:,6:n])/(h**3)
+        
+        # One-sided difference at boundaries
+        df[:,0] = (-49/8*f[:,0] + 29*f[:,1] - 461/8*f[:,2] + 62*f[:,3] -307/8*f[:,4] + 13*f[:,5] - 15/8*f[:,6])/(h**3)
+        df[:,1] = (-49/8*f[:,1] + 29*f[:,2] - 461/8*f[:,3] + 62*f[:,4] -307/8*f[:,5] + 13*f[:,6] - 15/8*f[:,7])/(h**3)
+        df[:,2] = (-49/8*f[:,2] + 29*f[:,3] - 461/8*f[:,4] + 62*f[:,5] -307/8*f[:,6] + 13*f[:,7] - 15/8*f[:,8])/(h**3)
+
+        df[:,-1] = (49/8*f[:,-1] - 29*f[:,-2] + 461/8*f[:,-3] - 62*f[:,-4] + 307/8*f[:,-5] - 13*f[:,-6] + 15/8*f[:,-7])/(h**3)
+        df[:,-2] = (49/8*f[:,-2] - 29*f[:,-3] + 461/8*f[:,-4] - 62*f[:,-5] + 307/8*f[:,-6] - 13*f[:,-7] + 15/8*f[:,-8])/(h**3)
+        df[:,-3] = (49/8*f[:,-3] - 29*f[:,-4] + 461/8*f[:,-5] - 62*f[:,-6] + 307/8*f[:,-7] - 13*f[:,-8] + 15/8*f[:,-9])/(h**3)
+
+    
+    return df
+
+
+
+def computel2norm(f,dx):
+    """This function outputs a vector whose 
+    ith entry is the L2 norm at timestep i"""
+    l2norm = np.zeros_like(f[:,1,1])
+    for i in range(0,np.shape(f)[0]):
+        l2norm[i]= np.sqrt(dx**2*np.sum(f[i,:,:]**2))
+    return l2norm
+
+def computel1norm(f,dx):
+    """This function outputs a vector whose 
+    ith entry is the L1 norm at timestep i"""
+    l1norm = np.zeros_like(f[:,1,1])
+    for i in range(0,np.shape(f)[0]):
+        l1norm[i] = dx**2*np.sum(np.abs(f[i,:,:]))
+    return l1norm
+
+def computelinfnorm(f):
+    """This function outputs a vector whose 
+    ith entry is the L infinity norm at timestep i"""
+    linfnorm = np.zeros_like(f[:,1,1])
+    for i in range(0,np.shape(f)[0]):
+        linfnorm[i] = np.max(np.abs(f[i,:,:]))
+    return linfnorm
+
+
+def computeH1norm(f,dx):
+    """This function outputs a vector whose 
+    ith entry is the L2 norm at timestep i"""
+    l2norm = np.zeros_like(f[:,1,1])
+    for i in range(0,np.shape(f)[0]):
+        l2norm[i]= np.sqrt(dx**2*np.sum(Dx(f[i,:,:],dx,1)**2 + Dx(f[i,:,:],dx,2)**2))
+    return l2norm
+
+def computeH2norm(f,dx):
+    """This function outputs a vector whose 
+    ith entry is the L2 norm at timestep i"""
+    l2norm = np.zeros_like(f[:,1,1])
+    for i in range(0,np.shape(f)[0]):
+        l2norm[i]= np.sqrt(dx**2*np.sum(Dx2(f[i,:,:],dx,1)**2 + Dx2(f[i,:,:],dx,2)**2))
+    return l2norm
+
+
+def computeH3norm(f,dx):
+    """This function outputs a vector whose 
+    ith entry is the L2 norm at timestep i"""
+    l2norm = np.zeros_like(f[:,1,1])
+    for i in range(0,np.shape(f)[0]):
+        l2norm[i]= np.sqrt(dx**2*np.sum(Dx3(f[i,:,:],dx,1)**2 + Dx3(f[i,:,:],dx,2)**2))
+    return l2norm
+
+
+#------------------------------------------
+# Compute Fluid Norm and Density Gradient
+#------------------------------------------
+
+# nu_norm = np.zeros_like(soln[:,0,:,:])
+# nu_norm = soln[:,19,:,:]**2 + soln[:,20,:,:]**2 + soln[:,21,:,:]**2
+# rho = np.zeros_like(soln[:,0,:,:])
+# T_00 =  np.zeros_like(soln[:,0,:,:])
+# density_grad = np.zeros_like(soln[:,0,:,:])
+# Gamma2 = np.zeros_like(soln[:,0,:,:])
+# T_00 = np.exp(zeta)
+# Gamma2 = 1/(1 - nu_norm)
+# rho = T_00/(Gamma2*(K+1) - K)
+# for i in range(np.shape(t)[0]):
+
+#     # T_00 Density Gradient
+#     # DG_1 = Dx(zeta[i,:,:],dx,1)
+#     # DG_2 = Dx(zeta[i,:,:],dx,2)
+
+#     # rho Density Gradient
+#     DG_1 = Dx(rho[i,:,:],dx,1)/rho[i,:,:]
+#     DG_2 = Dx(rho[i,:,:],dx,2)/rho[i,:,:]
+
+#     density_grad[i,:,:] = np.sqrt(DG_1**2 + DG_2**2)
+
+
+#---------------------------------------------------------
+# Compute Spatial Ricci Scalar and Sigma_{AB}Sigma^{AB}
+#--------------------------------------------------------
+sigma_scalar = 6*(sigma_plus**2 + sigma_minus**2 \
+                  + sigma_times**2 + sigma2**2 + sigma3**2)
+
+ricci_scalar_3 = np.zeros_like(soln[:,0,:,:])
+max_frame_comp = np.zeros_like(soln[:,0,:,:])
+for i in range(np.shape(t)[0]):
+
+    ricci_scalar_3[i,:,:] = 4*np.sqrt(3)*(e11[i,:,:]*Dx(ahat1[i,:,:],dx,1) + e12[i,:,:]*Dx(ahat1[i,:,:],dx,2)) \
+                            + 4*np.sqrt(3)*(e21[i,:,:]*Dx(ahat2[i,:,:],dx,1) + e22[i,:,:]*Dx(ahat2[i,:,:],dx,2)) \
+                            - 18*(ahat1[i,:,:]**2 + ahat2[i,:,:]**2) - 6*(nhat[i,:,:]**2 + n_plus[i,:,:]**2 + n_times[i,:,:]**2)
+    
+    max_frame_comp[i,:,:] = np.maximum.reduce([np.abs(e11[i,:,:]),np.abs(e12[i,:,:]),np.abs(e13[i,:,:]),\
+                                        np.abs(e21[i,:,:]),np.abs(e22[i,:,:]),np.abs(e23[i,:,:]),\
+                                            np.abs(e33[i,:,:])])
+    
+
+plt.plot(t,np.max(np.abs(sigma_scalar),axis=(1,2)),'x-',label=r'$\max |\sigma_{AB}\sigma^{AB}|$')
+plt.plot(t,np.max(np.abs(ricci_scalar_3),axis=(1,2)),label=r'$\max |{}^{(3)}R|$')
+plt.plot(t,np.max(np.abs(T_00),axis=(1,2)),label=r'$\max |T_{00}|$')
+plt.plot(t,np.max(np.abs(max_frame_comp),axis=(1,2)),label=r'$\max |e_{A}^{\Omega}|$')
+# plt.plot(t,np.max(np.abs(np.sqrt(nu_norm)),axis=(1,2)),label=r'$\max |\nu|$')
+plt.xlabel(r'$t$')
+plt.yscale('log')
+plt.legend()
+plt.show()
+
+
+
+
+#------------------------------------------
+# Contour Plot Animation
+#------------------------------------------
+
+# Calculate global min and max across all solutions and timesteps
+# vmin = soln[:,:,var,:,:].min()
+# vmax = soln[:,:,var,:,:].max()
+
+# vmin = density_grad[:,:,:].min()
+# vmax = density_grad[:,:,:].max()
+
+# Create contour levels
+# levels = np.linspace(vmin, vmax, 50)
+
+# Create figure and axis
+# fig, ax = plt.subplots()
+
+
+j = 0
+var = 14
+
+
+vmin = soln[:,var,:,:].min()
+vmax = soln[:,var,:,:].max()
+for i in range(0,np.shape(t)[0],1):
+   
+    
+    # Clear previous contour collections
+    # for coll in ax.collections:
+    #     coll.remove()
+
+    # vmin = soln[:,i,var,:,:].min()
+    # vmax = soln[:,i,var,:,:].max()
+
+    # vmin = prims[:,i,var,:,:].min()
+    # vmax = prims[:,i,var,:,:].max()
+
+    # vmin = density_grad[:,i,:,:].min()
+    # vmax = density_grad[:,i,:,:].max()    
+
+    # vmin = u_norm[:,i,:,:].min()
+    # vmax = u_norm[:,i,:,:].max()   
+    
+
+    # Create contour levels
+    # levels = np.linspace(vmin, vmax, 120)
+    # levels = np.linspace(0.2, 3.0, 80)
+    # levels = np.linspace(-1, 1, 100)
+    # levels = np.linspace(0.0, 1.0, 200)
+
+    # "Conserved" Variables
+    plt.contourf(x_coords,y_coords,soln[i,0,:,:], levels=100)
+    # plt.contourf(x_coords,y_coords,nu_norm[i,:,:], levels=100)
+    # plt.contourf(x_coords,y_coords,nu1[i,:,:], levels=100)
+    # plt.contourf(x_coords,y_coords,nu2[i,:,:], levels=100)
+    # plt.contourf(x_coords,y_coords,density_grad[i,:,:], levels=100)
+    # plt.contourf(x_coords,y_coords,zeta[i,:,:], levels=300)
+
+
+    plt.title("t = " +str(t[i]))
+    plt.colorbar()
+    plt.draw()
+    plt.pause(0.01)
+    plt.cla()
+    plt.clf()
+
+
+
+#------------------------------------------
+# Contour Plot at Fixed timestep
+#------------------------------------------
+
+# i = 400
+# print(t[i])
+# # var = 16
+# fig, ax = plt.subplots()
+# print(np.max(np.abs(soln[i,:,:,:])))
+
+
+# Create contour levels
+# vmin = soln[i,var,:,:].min()
+# vmax = soln[i,var,:,:].max()
+# vmin = density_grad[i,:,:].min()
+# vmax = density_grad[i,:,:].max()
+# levels = np.linspace(vmin, vmax, 350)
+# levels = np.linspace(0.0, 10.0, 100)
+# levels = np.linspace(0.0, 1.0, 200)
+
+
+# "Conserved" Variables
+# plt.contourf(x_coords,y_coords,soln[i,var,:,:])#, levels=levels)
+# plt.figure(1)
+# cnt = plt.contourf(x_coords,y_coords,rho[i,:,:]/np.max(rho[i,:,:]), levels=200)#,label='Zeta Density Grad')
+# plt.colorbar()
+# plt.xlabel(r'$x^{1}$')
+# plt.ylabel(r'$x^{2}$')
+# cnt.set_edgecolor("face")
+# # plt.savefig(f'rho_t{t[i]:.2f}_GaussData.png', dpi=300)
+# # plt.legend()
+
+# plt.figure(2)
+# cnt = plt.contourf(x_coords,y_coords,np.sqrt(nu_norm[i,:,:]),levels=levels)#,,label='nu norm')
+# plt.colorbar()
+# plt.xlabel(r'$x^{1}$')
+# plt.ylabel(r'$x^{2}$')
+# cnt.set_edgecolor("face")
+# plt.savefig(f'nu_norm_t{t[i]:.2f}_GaussData.png', dpi=300)
+# # plt.legend()
+
+# # # plt.figure(3)
+# # # plt.contourf(x_coords,y_coords,nu1[i,:,:], levels=200)#,,label='nu1')
+# # # plt.colorbar()
+# # # # plt.legend()
+
+# # # plt.figure(4)
+# # # plt.contourf(x_coords,y_coords,nu2[i,:,:], levels=200)#,,label='nu2')
+# # # plt.xlabel(r'$x^{1}$')
+# # # plt.ylabel(r'$x^{2}$')
+# # # plt.colorbar()
+# # # plt.legend()
+
+# plt.figure(5)
+# cnt = plt.contourf(x_coords,y_coords,density_grad[i,:,:],levels=200)#,label='Zeta Density Grad')
+# plt.colorbar()
+# plt.xlabel(r'$x^{1}$')
+# plt.ylabel(r'$x^{2}$')
+# cnt.set_edgecolor("face")
+# plt.savefig(f'density_gradient_t{t[i]:.2f}_GaussData.png', dpi=300)
+
+# # plt.colorbar()
+# plt.show()
+
+
+
+
+#-----------------------------------
+# 3D Plot Animation
+#-----------------------------------
+# var = 1
+# fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+# skip = 4
+# for i in range(np.shape(t)[0]):
+
+    
+#         CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],soln[0,i,var,::skip,::skip], cmap=cm.coolwarm)
+#         # plt.colorbar()
+#         ax.set_zlim(-0.1,0.1)
+#         plt.draw()
+#         plt.title(t[i])
+#         plt.pause(0.01)
+#         ax.cla()
+
+
+
+#-----------------------------------
+# 3D Plot Fixed Timestep
+#-----------------------------------
+# fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+# i = -1
+# var = 20
+# # vmin = soln[i,var,:,:].min()
+# # vmax = soln[i,var,:,:].max()
+# # CS = ax.plot_surface(x_coords,y_coords,soln[0,i,var,:,:], cmap=cm.coolwarm)
+
+# # CS = ax.plot_surface(x_coords,y_coords,prims[0,i,var,:,:], cmap=cm.coolwarm)
+
+# # plt.figure(1)
+# # CS = ax.plot_surface(x_coords,y_coords,density_grad[0,i,:,:], cmap=cm.coolwarm)
+
+# # CS = ax.plot_surface(x_coords,y_coords,density_grad[i,:,:], cmap=cm.coolwarm)
+# CS = ax.plot_surface(x_coords,y_coords,nu2[i,:,:], cmap=cm.coolwarm)
+
+
+# # plt.colorbar()
+# # ax.set_zlim(-1.1,1.1)
+# plt.title(t[i])
+# plt.show()
+
+
+
+#-----------------------------------
+# 1D Plot 
+# -----------------------------------
+# fig, ax = plt.subplots()
+# # for i in range(np.shape(t)[0]):
+
+    
+# #         CS = ax.plot(x_coords[25,:],density_grad[i,25,:])
+# #         # plt.colorbar()
+# #         # ax.set_xlim(-0.5,0.5)
+# #         plt.draw()
+# #         plt.title(t[i])
+# #         plt.pause(0.01)
+# #         ax.cla()
+
+# i = -1
+# fig, ax = plt.subplots()
+# CS = ax.plot(y_coords[:,50],density_grad[i,:,50])
+# # CS = ax.plot(y_coords[:,25]+2*y_coords[-1,-1]+dx,density_grad[i,0,:,25],'x')
+# # CS = ax.plot(y_coords[:,25]-2*y_coords[-1,-1]-dx,density_grad[i,0,:,25],'x')
+# # plt.colorbar()
+# # ax.set_xlim(-0.5,0.5)
+# plt.title(t[i])
+# plt.show()
+
+
+
+#---------------------------------------------
+# Fourier Analysis
+#---------------------------------------------
+
+# Compute the H^{s} norm using the Fourier Transform
+def Hs_norm(u,Nx,dx,s):
+
+     # Compute frequency - Assumes Square Output!
+    freq = np.fft.fftfreq(Nx,dx)
+
+    # Compute wavenumbers (2\pi*frequency) (For a 2\pi periodic domain, these are just integers...)
+    k = 2*np.pi*freq
+
+    k_x_mesh,k_y_mesh = np.meshgrid(k,k,indexing='xy')
+    k_mag = k_x_mesh**2 + k_y_mesh**2 # := |k|^{2}
+
+    u_norm = np.zeros_like(u[:,0,0])
+
+    for i in range(np.shape(u)[0]):
+        u_fft = np.fft.fft2(u[i,:,:]) # In 1D, u_fft[k] gives the value of \hat{u}(k).
+
+        # u_norm[i] = np.sqrt((dx/Nx)**2*np.sum((1+k_mag)**s*np.abs(u_fft)**2)) # This is H^{s} norm in terms of the Fourier transform
+
+        u_norm[i] = np.sqrt((dx/Nx)**2*np.sum((k_mag)**s*np.abs(u_fft)**2)) # This is \bar{H}^{s} (zero average) norm in terms of the Fourier transform
+
+    return u_norm
+
+# zeta_H1 = Hs_norm(zeta,Nx,dx,1)
+# zeta_H2 = Hs_norm(zeta,Nx,dx,2)
+# zeta_H3 = Hs_norm(zeta,Nx,dx,3)
+# zeta_H4 = Hs_norm(zeta,Nx,dx,4)
+# zeta_H5 = Hs_norm(zeta,Nx,dx,5)
+
+# plt.plot(t,zeta_H1,label='H1')
+# # plt.plot(t,0*t + np.min(zeta_H1[0])**(-1),label='H1 eps**-1')
+# plt.plot(t,zeta_H2,label='H2')
+# # plt.plot(t,0*t + np.min(zeta_H2[0])**(-1),label='H2 eps**-1')
+# plt.plot(t,zeta_H3,label='H3')
+# # plt.plot(t,0*t + np.min(zeta_H3[0])**(-1),label='H3 eps**-1')
+# plt.plot(t,zeta_H4,label='H4')
+# # plt.plot(t,0*t + np.min(zeta_H4[0])**(-1),label='H4 eps**-1')
+# plt.plot(t,zeta_H5,label='H5')
+# # plt.plot(t,0*t + np.min(zeta_H5[0])**(-1),label='H5 eps**-1')
+# # plt.plot(t,zeta_H7/zeta_H7[0],label='H7')
+# plt.yscale('log')
+# plt.legend()
+# plt.title(f'N={Nx},K={K}')
+# plt.show()
+
+
+
+# Compute the "Power Spectrum" type quantity in the vein of 
+# Carrasco et al "Turbulent flows for relativistic conformal fluids in 2+1 dimensions", 2012
+def compute_power_spectrum(u,Nx,dx):
+
+    # Compute index arrays - the Fourier index K = (K_{1},K_{2}) with K_{i} \in [0,N-1]
+    k = 2*np.pi*np.fft.fftfreq(Nx,dx) # Gives 0,1,...,N/2,-N/2+1,...,-1 
+    
+    k_x_mesh,k_y_mesh = np.meshgrid(k,k,indexing='xy')
+    k_mag = np.sqrt(k_x_mesh**2 + k_y_mesh**2) # := |k|
+
+    k_max = int(np.ceil(np.max(k_mag))) # Upper bound for the index norm
+
+    power_spec = np.zeros((np.shape(u)[0],k_max))
+
+    for i in range(np.shape(u)[0]):
+        u_fft = np.fft.fft2(u[i,:,:]) # In 1D, u_fft[k] gives the value of \hat{u}(k).
+
+        for l in range(k_max):
+            
+            mask = (k_mag >= l) & (k_mag < l+1)
+
+            power_spec[i,l] = np.sum(np.abs(u_fft[mask])**2)
+
+
+    return power_spec
+
+# power_spec = compute_power_spectrum(zeta,Nx,dx)
+# k_grid = np.arange(np.shape(power_spec)[1])
+# total_power = np.sum(power_spec[:,1:],axis=1)
+# Sigma = np.zeros_like(power_spec)
+# for i in range(np.shape(t)[0]):
+
+# #     plt.loglog(k_grid[:],power_spec[i,:])
+# #     plt.xlabel('Wavenumber ($|k|$)')
+# #     plt.ylabel('Power Spectrum ($E(k)$)')
+# #     plt.title(f't = {t[i]}')
+# #     plt.draw()
+# #     plt.pause(0.01)
+# #     plt.cla()
+
+#     for l in range(np.shape(power_spec)[1]):
+#         Sigma[i,l] = np.sum(power_spec[i,1:l+1])/total_power[i]
+
+# i = 100
+# plt.loglog(k_grid[1:],power_spec[0,1:],label=f'$t=$ {t[0]:.2f}')
+# plt.loglog(k_grid[1:],power_spec[50,1:],label=f'$t=$ {t[50]:.2f}')
+# plt.loglog(k_grid[1:],power_spec[75,1:],label=f'$t=$ {t[75]:.2f}')
+# plt.loglog(k_grid[1:],power_spec[100,1:],label=f'$t=$ {t[100]:.2f}')
+# plt.loglog(k_grid[1:],power_spec[125,1:],label=f'$t=$ {t[125]:.2f}')
+# plt.loglog(k_grid[1:],power_spec[-1,1:],label=f'$t=$ {t[-1]:.2f}')
+# # plt.loglog(k_grid[1:],10**8*k_grid[1:]**(-5/3))
+# plt.xlabel(r'$\tilde{k}$')
+# plt.ylabel(r'$P(\tilde{k})$')
+# plt.legend(loc='lower left', bbox_to_anchor=(0.1, 0.0))
+# # plt.ylim([10**(-15),10**9])
+# plt.legend()
+# # plt.title(f't = {t[i]}')
+# plt.show()      
+
+
+# plt.plot(t,Sigma[:,1],label='K=1')
+# plt.plot(t,Sigma[:,2],label='K=2')
+# plt.plot(t,Sigma[:,4],label='K=4')
+# plt.plot(t,Sigma[:,8],label='K=8')
+# plt.plot(t,Sigma[:,16],label='K=16')
+# plt.plot(t,Sigma[:,32],label='K=32')
+# plt.plot(t,Sigma[:,64],label='K=64')
+# plt.legend()
+# plt.title(f'N={Nx},K={K}')
+# plt.show()
+
