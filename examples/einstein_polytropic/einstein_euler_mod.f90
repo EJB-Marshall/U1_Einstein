@@ -824,20 +824,20 @@ module einstein_euler_mod
         ! T_23 = T_23_down
         ! T_33 = T_33_down
 
-        sources(:,:,19) = udot1*(T_01*e11 + T_02*e21) + udot2*(T_01*e12 + T_02*e22) - 3.0_dp*H*T_00 + 2.0_dp*(Sqrt3*ahat1 - udot1)*T_01 + 2.0_dp*(Sqrt3*ahat2 - udot2)*T_02 &
+        sources(:,:,19) = udot1*T_01 + udot2*T_02 - 3.0_dp*H*T_00 + 2.0_dp*(Sqrt3*ahat1 - udot1)*T_01 + 2.0_dp*(Sqrt3*ahat2 - udot2)*T_02 &
                         - H*(T_11 + T_22 + T_33) + 2.0_dp*sigma_plus*T_11 - (sigma_plus + Sqrt3*sigma_minus)*T_22 - (sigma_plus - Sqrt3*sigma_minus)*T_33 - TwoSqrt3*sigma3*T_12 &
                         - TwoSqrt3*sigma2*T_13 - TwoSqrt3*sigma_times*T_23
 
-        sources(:,:,20) = udot1*(T_11*e11 + T_12*e21) + udot2*(T_11*e12 + T_12*e22) - (4.0_dp*H - 2.0_dp*sigma_plus)*T_01 - udot1*T_00 + (3.0_dp*Sqrt3*ahat1 - udot1)*T_11 &
+        sources(:,:,20) = udot1*T_11 + udot2*T_12 - (4.0_dp*H - 2.0_dp*sigma_plus)*T_01 - udot1*T_00 + (3.0_dp*Sqrt3*ahat1 - udot1)*T_11 &
                         + (3.0_dp*Sqrt3*ahat2 - udot2)*T_12 - Sqrt3*ahat1*(T_11 + T_22 + T_33) - T_02*(Omega3 + Sqrt3*sigma3) - TwoSqrt3*sigma2*T_03 &
                         - Sqrt3*nhat*T_12 - TwoSqrt3*n_plus*T_23 - Sqrt3*n_times*(T_22 - T_33)
 
 
-        sources(:,:,21) = udot1*(T_12*e11 + T_22*e21) + udot2*(T_12*e12 + T_22*e22) - (4.0_dp*H + sigma_plus + Sqrt3*sigma_minus)*T_02 - udot2*T_00 + (3.0_dp*Sqrt3*ahat1 - udot1)*T_12 &
+        sources(:,:,21) = udot1*T_12 + udot2*T_22 - (4.0_dp*H + sigma_plus + Sqrt3*sigma_minus)*T_02 - udot2*T_00 + (3.0_dp*Sqrt3*ahat1 - udot1)*T_12 &
                         + (3.0_dp*Sqrt3*ahat2 - udot2)*T_22 - Sqrt3*ahat2*(T_11 + T_22 + T_33) + (Omega3 - Sqrt3*sigma3)*T_01 - TwoSqrt3*sigma_times*T_03 &
                         + Sqrt3*n_times*T_12 + TwoSqrt3*n_plus*T_13 + Sqrt3*nhat*(T_11 - T_33)
 
-        sources(:,:,22) = udot1*(T_13*e11 + T_23*e21) + udot2*(T_13*e12 + T_23*e22) - (4.0_dp*H + sigma_plus - Sqrt3*sigma_minus)*T_03 + (3.0_dp*Sqrt3*ahat1 - udot1)*T_13 &
+        sources(:,:,22) = udot1*T_13 + udot2*T_23 - (4.0_dp*H + sigma_plus - Sqrt3*sigma_minus)*T_03 + (3.0_dp*Sqrt3*ahat1 - udot1)*T_13 &
                         + (3.0_dp*Sqrt3*ahat2 - udot2)*T_23 - Sqrt3*n_times*T_13 + Sqrt3*nhat*T_23
 
 
