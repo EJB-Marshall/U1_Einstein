@@ -20,6 +20,7 @@ module einstein_euler_initial_data_mod
         real(dp), allocatable :: ahat1(:,:), ahat2(:,:), H(:,:), nhat(:,:), n_plus(:,:), n_times(:,:)
         real(dp), allocatable :: nu1(:,:), nu2(:,:), nu3(:,:), Z_plus(:,:), Z_minus(:,:), Z_2(:,:), rho(:,:)
         real(dp), allocatable :: T_00(:,:), T_01(:,:), T_02(:,:), T_03(:,:), pressure(:,:), Gamma2(:,:), nu_norm(:,:) ! Stress-energy tensor with both indices up!
+        real(dp), allocatable :: alpha(:,:), udot1(:,:), udot2(:,:)
         real(dp) :: dx,dy, K, n, a1, a2, a3, a4, a5, b1, b2, b3, a, eps, tol, omega
         real(dp) :: lap_psi, denom, lap_dpsi,Jdpsi, inner_tol,inner_res(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         real(dp) :: res(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), df(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), dpsi(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), dpsi0(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
@@ -34,7 +35,7 @@ module einstein_euler_initial_data_mod
         allocate(e11, e12, e13, e21, e22, e23, e33,&
                 sigma_plus, sigma_minus, sigma_times, sigma2, sigma3, &
                 ahat1, ahat2, H, nhat, n_plus, n_times, Z_minus, Z_plus, Z_2, &
-                rho, nu1, nu2, nu3, T_00, T_01, T_02, T_03, pressure, nu_norm, Gamma2,  mold=psi)
+                rho, nu1, nu2, nu3, T_00, T_01, T_02, T_03, alpha, udot1, udot2, pressure, nu_norm, Gamma2,  mold=psi)
 
         !-----------------------------------------------
         ! Specify Initial Data Using Conformal Method
@@ -60,7 +61,8 @@ module einstein_euler_initial_data_mod
 
         !------------------- Initial Data for Turbulence and Norm Inflation tests -----------------------
         H = a1
-        rho = a2 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
+        rho = 1.5_dp + 1.2_dp*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
+        ! rho = a1 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
         T_00 = rho
         Z_plus = a3
         Z_minus = a4 + b2*sin(patches%cgrid%coordinates_x)
@@ -279,6 +281,11 @@ module einstein_euler_initial_data_mod
         T_02 = Gamma2*(rho + pressure)*nu2
         T_03 = Gamma2*(rho + pressure)*nu3
 
+        ! Set initial gauge values:
+        alpha = 1.0_dp
+        udot1 = 0.0_dp
+        udot2 = 0.0_dp
+
 
         ! Save variables to patch
         patches%tl_current%soln(:,:,1) = e11 !e11
@@ -303,6 +310,9 @@ module einstein_euler_initial_data_mod
         patches%tl_current%soln(:,:,20) = T_01 ! T^{01}
         patches%tl_current%soln(:,:,21) = T_02 ! T^{02}
         patches%tl_current%soln(:,:,22) = T_03 ! T^{03}
+        patches%tl_current%soln(:,:,23) = alpha ! Alpha (lapse)
+        patches%tl_current%soln(:,:,24) = udot1 ! \dot{u}_{1} 
+        patches%tl_current%soln(:,:,25) = udot2 ! \dot{u}_{1} 
 
 
        call  patches%system%apply_BCs(patches%cgrid,patches%tl_current%soln)

@@ -273,17 +273,17 @@ def constraint_eval(soln,lmbda,K,dx,t):
     nhat = soln[:,15,:,:]
     n_plus = soln[:,16,:,:]
     n_times = soln[:,17,:,:]
-    zeta = soln[:,18,:,:]
-    nu1 = soln[:,19,:,:]
-    nu2 = soln[:,20,:,:]
-    nu3 = soln[:,21,:,:]
+    T_00 = soln[:,18,:,:] # Matter with both indices down!
+    T_01 = -soln[:,19,:,:]
+    T_02 = -soln[:,20,:,:]
+    T_03 = -soln[:,21,:,:]
 
-    nu_norm = nu1**2 + nu2**2 + nu3**2
-    T_00_Fluid = np.exp(zeta)
-    T_00 = T_00_Fluid + lmbda
-    T_01 = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu1
-    T_02 = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu2
-    T_03 = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu3
+    # nu_norm = nu1**2 + nu2**2 + nu3**2
+    # T_00_Fluid = np.exp(zeta)
+    # T_00 = T_00_Fluid + lmbda
+    # T_01 = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu1
+    # T_02 = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu2
+    # T_03 = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu3
     # T_11 = ((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu1*nu1 + ((K*(1.0- nu_norm)*T_00_Fluid))/(1.0+ K*nu_norm) - lmbda
     # T_12 = ((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu1*nu2 
     # T_13 = ((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu1*nu3
@@ -364,7 +364,7 @@ dx_list = []
 N_list = []
 
 
-file_names = ['Convergence_N50_K0p4_Lmbda1.hdf5','Convergence_N100_K0p4_Lmbda1.hdf5','Convergence_N200_K0p4_Lmbda1.hdf5','Convergence_N400_K0p4_Lmbda1.hdf5']
+file_names = ['Convergence_N50_K0p2_nparam5p0_eps1e-2.hdf5','Convergence_N100_K0p2_nparam5p0_eps1e-2.hdf5','Convergence_N200_K0p2_nparam5p0_eps1e-2.hdf5','Convergence_N400_K0p2_nparam5p0_eps1e-2.hdf5']
 
 for k in range(len(file_names)):
     Output = h5py.File('../HDF_Files/'+file_names[k], 'r')
@@ -397,7 +397,7 @@ for k in range(len(file_names)):
 
     C_M1, C_M2, C_M3, C_H, C1_112, C1_122,\
           C1_132, C1_133, C1_233, C4 = constraint_eval(soln,lmbda,K,dx,t)
-    l2norm = computel2norm(C_H,dx)
+    l2norm = computel2norm(C1_233,dx)
     # l2norm = compute_integral_abs(C4,dx)
 
     t_list.append(t)
@@ -442,7 +442,7 @@ plt.xlabel(r'$t$')
 plt.ylabel(r'$\log_{2}\|C_{H}\|_{2}$')
 # plt.ylabel(r'$| C_{4}|$')
 # plt.ylim(-1e-14,1e-14)
-plt.yscale('log')
+# plt.yscale('log')
 plt.legend()
 # plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)
 plt.tight_layout()

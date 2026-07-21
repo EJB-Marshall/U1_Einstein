@@ -44,7 +44,7 @@ module einstein_euler_mod
 
 
         ! Setup number of variables:
-        this%Nvar = 22
+        this%Nvar = 25
         this%K = aux1
         this%n = aux2
 
@@ -678,16 +678,19 @@ module einstein_euler_mod
         T_01 = u(:,:,20)
         T_02 = u(:,:,21)
         T_03 = u(:,:,22)
+        alpha = u(:,:,23)
+        udot1 = u(:,:,24)
+        udot2 = u(:,:,25)
         rho = prims(:,:,1)
         nu1 = prims(:,:,2)
         nu2 = prims(:,:,3)
         nu3 = prims(:,:,4)
 
         ! Gauge Quantities 
-        alpha = 1.0_dp
         Omega3 = 0.0_dp
-        udot1 = 0.0_dp
-        udot2 = 0.0_dp
+        ! alpha = 1.0_dp
+        ! udot1 = 0.0_dp
+        ! udot2 = 0.0_dp
 
         ! Auxiliary Fluid Variables
         nu_norm = nu1**2 + nu2**2 + nu3**2
@@ -847,6 +850,28 @@ module einstein_euler_mod
         ! sources(:,:,22) = 0.0_dp
 
 
+
+        !---------------- Gauge Sources -----------------------!
+
+        ! Constant lapse, no evolution
+        ! sources(:,:,23) = 0.0_dp
+
+        ! sources(:,:,24) = 0.0_dp
+
+        ! sources(:,:,25) = 0.0_dp
+
+
+        ! Bona-Maso type slicing with zero shift and f(\alpha) = e^{-\alpha}
+        sources(:,:,23) = 3.0_dp*H*alpha*exp(-alpha)
+
+        sources(:,:,24) = -3.0_dp*H*exp(-alpha)*alpha*udot1 + H*udot1*(3.0_dp*exp(-alpha)-1.0_dp) + 2.0_dp*sigma_plus*udot1 &
+                        - (Sqrt3*sigma3 + Omega3)*udot2
+
+        sources(:,:,25) = -3.0_dp*H*exp(-alpha)*alpha*udot2 + H*udot2*(3.0_dp*exp(-alpha)-1.0_dp) - (sigma_plus + Sqrt3*sigma_minus)*udot2 &
+                        - (Sqrt3*sigma3 -Omega3)*udot1
+
+
+
     end subroutine compute_sources
 
     !########################################################
@@ -973,13 +998,16 @@ module einstein_euler_mod
         T_01 = u(:,:,20)
         T_02 = u(:,:,21)
         T_03 = u(:,:,22)
+        alpha = u(:,:,23)
+        udot1 = u(:,:,24)
+        udot2 = u(:,:,25)
 
 
         ! Gauge Quantities 
-        alpha = 1.0_dp
         Omega3 = 0.0_dp
-        udot1 = 0.0_dp
-        udot2 = 0.0_dp
+        ! alpha = 1.0_dp
+        ! udot1 = 0.0_dp
+        ! udot2 = 0.0_dp
 
         ! print *, "---------------"
         ! print *, "t =", t
@@ -1179,6 +1207,24 @@ module einstein_euler_mod
         ! dudt(1:Nx,1:Ny,20) = 0.0_dp
         ! dudt(1:Nx,1:Ny,21) = 0.0_dp
         ! dudt(1:Nx,1:Ny,22) = 0.0_dp
+
+
+
+        !-------------------- Gauge Variables -----------------!
+
+        ! Constant lapse, not evolved
+        ! dudt(1:Nx,1:Ny,23) = 0.0_dp
+
+        ! dudt(1:Nx,1:Ny,24) = 0.0_dp
+
+        ! dudt(1:Nx,1:Ny,25) = 0.0_dp
+
+        ! Bona-Maso Type Slicing
+        dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
+
+        dudt(1:Nx,1:Ny,24) = alpha(1:Nx,1:Ny)*(3.0_dp*exp(-alpha(1:Nx,1:Ny))*e1(H) + sources(1:Nx,1:Ny,24))
+
+        dudt(1:Nx,1:Ny,25) = alpha(1:Nx,1:Ny)*(3.0_dp*exp(-alpha(1:Nx,1:Ny))*e2(H) + sources(1:Nx,1:Ny,25))
 
 
 

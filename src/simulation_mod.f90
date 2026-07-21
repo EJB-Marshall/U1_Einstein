@@ -135,7 +135,7 @@ module simulation_mod
 
 
                 time_buffer(buffer_index) = this%t0
-                tsave = tsave + 0.1_dp
+                tsave = tsave + 0.5_dp
                 ! print *, "t is", this%t0
                 ! print *, "dt is", dt
                 ! print *, " "
