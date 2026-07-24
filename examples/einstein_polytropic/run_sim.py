@@ -21,7 +21,7 @@ parser.add_argument('-f','-file', help=\
 parser.add_argument('-K', type=float,help=\
 """The sound speed parameter of the fluid.""")
 parser.add_argument('-n_param', type=float, default = 1.0, help=\
-"""The value of the cosmological constant.""")
+"""The value of the polytropic index.""")
 args = parser.parse_args()
 
 
@@ -49,7 +49,7 @@ Ngz = 3
 
 nml_2 = "&Sim_Params"
 t0 = 0.0
-tend = 400.0
+tend = 10.0
 filename = args.f
 
 nml_3 = "&Aux_Params"

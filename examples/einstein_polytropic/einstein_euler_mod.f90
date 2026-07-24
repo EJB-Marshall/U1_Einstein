@@ -20,8 +20,8 @@ module einstein_euler_mod
     procedure :: apply_BCs => einstein_euler_apply_BCs
     procedure :: conserved_to_primitive
     procedure :: primitive_to_conserved
-    procedure :: compute_flux_F1
-    procedure :: compute_flux_F2
+    procedure :: compute_fluid_flux_F1
+    procedure :: compute_fluid_flux_F2
     procedure :: compute_sources
     procedure :: compute_characteristic_speeds_x1
     procedure :: compute_characteristic_speeds_x2
@@ -430,7 +430,7 @@ module einstein_euler_mod
     !# Compute Fluid Fluxes
     !########################################################
 
-     subroutine compute_flux_F1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus, flux_F1_minus)
+     subroutine compute_fluid_flux_F1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus, flux_F1_minus)
         implicit none
         class(einstein_euler), intent(inout) :: this
         real(dp), intent(in) :: t
@@ -514,10 +514,10 @@ module einstein_euler_mod
 
         
 
-    end subroutine compute_flux_F1
+    end subroutine compute_fluid_flux_F1
 
 
-    subroutine compute_flux_F2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus, flux_F2_minus)
+    subroutine compute_fluid_flux_F2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus, flux_F2_minus)
         implicit none
         class(einstein_euler), intent(inout) :: this
         real(dp), intent(in) :: t
@@ -598,7 +598,7 @@ module einstein_euler_mod
             end do
         end do
 
-    end subroutine compute_flux_F2
+    end subroutine compute_fluid_flux_F2
 
 
 
@@ -865,10 +865,15 @@ module einstein_euler_mod
         sources(:,:,23) = 3.0_dp*H*alpha*exp(-alpha)
 
         sources(:,:,24) = -3.0_dp*H*exp(-alpha)*alpha*udot1 + H*udot1*(3.0_dp*exp(-alpha)-1.0_dp) + 2.0_dp*sigma_plus*udot1 &
-                        - (Sqrt3*sigma3 + Omega3)*udot2
+                        - (Sqrt3*sigma3 + Omega3)*udot2 + 9.0_dp/2.0_dp*exp(-alpha)*(Sqrt3*sigma_plus*ahat1 - 3.0_dp/2.0_dp*sigma3*ahat2 + n_times*sigma_minus &
+                        + 0.5_dp*nhat*sigma3 + n_plus*sigma_times - 1.0_dp/6.0_dp*T_01_down)
 
         sources(:,:,25) = -3.0_dp*H*exp(-alpha)*alpha*udot2 + H*udot2*(3.0_dp*exp(-alpha)-1.0_dp) - (sigma_plus + Sqrt3*sigma_minus)*udot2 &
-                        - (Sqrt3*sigma3 -Omega3)*udot1
+                        - (Sqrt3*sigma3 -Omega3)*udot1 + 9.0_dp/2.0_dp*exp(-alpha)*(-3.0_dp/2.0_dp*sigma3*ahat1 &
+                        - Sqrt3/2.0_dp*ahat2*(sigma_plus + Sqrt3*sigma_minus) + 1.0_dp/(TwoSqrt3)*nhat*(3.0_dp*sigma_plus - Sqrt3*sigma_minus) &
+                        - 0.5_dp*n_times*sigma3 - n_plus*sigma2 - 1.0_dp/6.0_dp*T_02_down)
+
+        
 
 
 
@@ -1026,6 +1031,7 @@ module einstein_euler_mod
         call conserved_to_primitive(this,cgrid,cons_fluid,prims)
 
         call linear_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
+        ! call WENO5_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
 
         call primitive_to_conserved(this,prims_plus_x,cons_plus_x)
         call primitive_to_conserved(this,prims_minus_x,cons_minus_x)
@@ -1043,6 +1049,7 @@ module einstein_euler_mod
         grav_flux_vars(:,:,5) = e22
 
         call linear_reconstruct(5,cgrid,grav_flux_vars,grav_plus_x,grav_minus_x,grav_plus_y,grav_minus_y)
+        ! call WENO5_reconstruct(5,cgrid,grav_flux_vars,grav_plus_x,grav_minus_x,grav_plus_y,grav_minus_y)
 
 
         !----------------------------------------
@@ -1089,9 +1096,9 @@ module einstein_euler_mod
         !# Compute Fluid Fluxes
         !#---------------------------------------
 
-        call compute_flux_F1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
+        call compute_fluid_flux_F1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
 
-        call compute_flux_F2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
+        call compute_fluid_flux_F2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
 
         
         call local_lax_friedrichs(cgrid,4,flux_F1_plus,flux_F1_minus,cons_plus_x,cons_minus_x,char_speed_x,flux_F1)
@@ -1219,12 +1226,25 @@ module einstein_euler_mod
 
         ! dudt(1:Nx,1:Ny,25) = 0.0_dp
 
-        ! Bona-Maso Type Slicing
+        ! Harmonic Slicing (f=0)
+        ! dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
+
+        ! dudt(1:Nx,1:Ny,24) = alpha(1:Nx,1:Ny)*(3.0_dp*e1(H) + sources(1:Nx,1:Ny,24))
+
+        ! dudt(1:Nx,1:Ny,25) = alpha(1:Nx,1:Ny)*(3.0_dp*e2(H) + sources(1:Nx,1:Ny,25))
+
+
+        ! Bona-Maso Type Slicing w/ f(alpha) = e^{-\alpha}
         dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
 
-        dudt(1:Nx,1:Ny,24) = alpha(1:Nx,1:Ny)*(3.0_dp*exp(-alpha(1:Nx,1:Ny))*e1(H) + sources(1:Nx,1:Ny,24))
+        dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*exp(-alpha)*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
+                            + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
 
-        dudt(1:Nx,1:Ny,25) = alpha(1:Nx,1:Ny)*(3.0_dp*exp(-alpha(1:Nx,1:Ny))*e2(H) + sources(1:Nx,1:Ny,25))
+        dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*exp(-alpha)*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
+                            + 1.0_dp/TwoSqrt3*e2(sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
+
+
+        
 
 
 

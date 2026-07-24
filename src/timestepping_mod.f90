@@ -53,10 +53,10 @@ module timestepping_mod
         !             y2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar), &
         !             y3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar)
         integer :: p, k 
-        ! real(dp) :: eps_diss ! KO-Dissipation Parameter
         real(dp) :: nu1, nu2, nu3, nu_norm, factor, eps
         integer :: i, j
-        ! eps = 0.4_dp
+        real(dp) :: eps_diss ! KO-Dissipation Parameter
+        eps_diss = 0.0_dp
 
         ! Initialise substep arrays
         ! k1(:,:,:,:) = 0.0_dp
@@ -105,13 +105,10 @@ module timestepping_mod
         end do
 
         ! Apply Kreiss-Oliger Dissipation Filter
-        ! !$omp parallel do default(shared) private(p) schedule(static,1)
-        ! do p = 1,6
-        !     do k = 1, patches%system%Nvar
-        !         y1(:,:,k) = y1(:,:,k) + KO_Diss_Filter(y1(:,:,k),eps)
-        !     end do
+        ! do k = 1, 25
+        !     if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+        !     y1(:,:,k) = y1(:,:,k) + KO_Diss_Filter(y1(:,:,k),eps_diss)
         ! end do
-        ! !$omp end parallel do
         
         ! Step 2
         call patches%system%compute_rhs(t0+0.5_dp*dt,y1(:,:,:),patches%cgrid,k2(:,:,:))
@@ -143,13 +140,10 @@ module timestepping_mod
         end do
 
         ! Apply Kreiss-Oliger Dissipation Filter
-        ! !$omp parallel do default(shared) private(p) schedule(static,1)
-        ! do p = 1,6
-        !     do k = 1, patches%system%Nvar
-        !         y2(:,:,k) = y2(:,:,k) + KO_Diss_Filter(y2(:,:,k),eps)
-        !     end do
+        ! do k = 1, 25
+        !     if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+        !     y2(:,:,k) = y2(:,:,k) + KO_Diss_Filter(y2(:,:,k),eps_diss)
         ! end do
-        ! !$omp end parallel do
 
         ! Step 3
         call patches%system%compute_rhs(t0+0.5_dp*dt,y2(:,:,:),patches%cgrid,k3(:,:,:))
@@ -179,14 +173,11 @@ module timestepping_mod
             end do
         end do
 
-        ! Apply Kreiss-Oliger Dissipation Filter
-        ! !$omp parallel do default(shared) private(p) schedule(static,1)
-        ! do p = 1,6
-        !     do k = 1, patches%system%Nvar
-        !         y3(:,:,k) = y3(:,:,k) + KO_Diss_Filter(y3(:,:,k),eps)
-        !     end do
+       ! Apply Kreiss-Oliger Dissipation Filter
+        ! do k = 1, 25
+        !     if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+        !     y3(:,:,k) = y3(:,:,k) + KO_Diss_Filter(y3(:,:,k),eps_diss)
         ! end do
-        ! !$omp end parallel do
 
         ! Step 4
         call patches%system%compute_rhs(t0+dt,y3(:,:,:),patches%cgrid,k4(:,:,:))
@@ -218,13 +209,11 @@ module timestepping_mod
                         
 
         ! Apply Kreiss-Oliger Dissipation Filter
-        ! !$omp parallel do default(shared) private(p) schedule(static,1)
-        ! do p = 1,6
-        !     do k = 1, patches%system%Nvar
-        !         y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps)
-        !     end do
-        ! end do
-        ! !$omp end parallel do
+        do k = 1, 25
+            ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+            ! if ((k >22)) cycle ! Skip gauge variables
+            y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
+        end do
 
         
         ! Update current timelevel array

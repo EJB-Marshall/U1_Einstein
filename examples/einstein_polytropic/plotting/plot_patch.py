@@ -1,12 +1,13 @@
 import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib import cm
+from matplotlib import ticker
 import h5py
 
 
 ### Load HDF File
 # Output_1 = h5py.File('../HDF_Files/PSearch_K0p95/PSearch_N400_K0p95_Lmbda1_eps1p000e-05.hdf5', 'r')
-Output_1 = h5py.File('../HDF_Files/shock_test_N200_K0p2_nparam5p0.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/shock_test_N100_K0p2_nparam5p0.hdf5', 'r')
 
 # Load solution data
 soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -59,9 +60,9 @@ T_00 = soln[:,18,:,:]
 T_01 = soln[:,19,:,:]
 T_02 = soln[:,20,:,:]
 T_03 = soln[:,21,:,:]
-alpha = soln[:,22,:,:]
-udot1 = soln[:,23,:,:]
-udot2 = soln[:,24,:,:]
+# alpha = soln[:,22,:,:]
+# udot1 = soln[:,23,:,:]
+# udot2 = soln[:,24,:,:]
 
 
 #--------------------------------------------
@@ -183,6 +184,21 @@ def Dx3(f,dx,direc):
     
     return df
 
+def e1(f,e11,e12,dx):
+
+    df = np.zeros_like(f)
+
+    df = e11*Dx(f,dx,1) + e12*Dx(f,dx,2)
+
+    return df
+
+def e2(f,e21,e22,dx):
+
+    df = np.zeros_like(f)
+
+    df = e21*Dx(f,dx,1) + e22*Dx(f,dx,2)
+
+    return df
 
 
 def computel2norm(f,dx):
@@ -265,41 +281,102 @@ def computeH3norm(f,dx):
 #---------------------------------------------------------
 # Compute Spatial Ricci Scalar and Sigma_{AB}Sigma^{AB}
 #--------------------------------------------------------
-sigma_scalar = 6*(sigma_plus**2 + sigma_minus**2 \
-                  + sigma_times**2 + sigma2**2 + sigma3**2)
+sigma_scalar = 0.5*(6*(sigma_plus**2 + sigma_minus**2 \
+                  + sigma_times**2 + sigma2**2 + sigma3**2)) 
 
 ricci_scalar_3 = np.zeros_like(soln[:,0,:,:])
-ricci_scalar_3_t = np.zeros_like(soln[:,0,:,:])
 max_frame_comp = np.zeros_like(soln[:,0,:,:])
+S_11 = np.zeros_like(soln[:,0,:,:])
+S_12 = np.zeros_like(soln[:,0,:,:])
+S_13 = np.zeros_like(soln[:,0,:,:])
+S_22 = np.zeros_like(soln[:,0,:,:])
+S_23 = np.zeros_like(soln[:,0,:,:])
+S_33 = np.zeros_like(soln[:,0,:,:])
+kretschmann_scalar_3 = np.zeros_like(soln[:,0,:,:])
+kretschmann_scalar_3_normalised = np.zeros_like(soln[:,0,:,:])
+C_H = np.zeros_like(soln[:,0,:,:])
+spatial_det = np.zeros_like(soln[:,0,:,:])
+H_EW_norm = np.zeros_like(soln[:,0,:,:])
+T_00_EW_norm = np.zeros_like(soln[:,0,:,:])
 for i in range(np.shape(t)[0]):
 
+
+    #------------------------- Spatial Curvature -------------------------------
     ricci_scalar_3[i,:,:] = 4*np.sqrt(3)*(e11[i,:,:]*Dx(ahat1[i,:,:],dx,1) + e12[i,:,:]*Dx(ahat1[i,:,:],dx,2)) \
                             + 4*np.sqrt(3)*(e21[i,:,:]*Dx(ahat2[i,:,:],dx,1) + e22[i,:,:]*Dx(ahat2[i,:,:],dx,2)) \
                             - 18*(ahat1[i,:,:]**2 + ahat2[i,:,:]**2) - 6*(nhat[i,:,:]**2 + n_plus[i,:,:]**2 + n_times[i,:,:]**2)
+
+    S_11[i,:,:] = 2*np.sqrt(3)/3*(e11[i,:,:]*Dx(ahat1[i,:,:],dx,1) + e12[i,:,:]*Dx(ahat1[i,:,:],dx,2)) \
+                - np.sqrt(3)/3*(e21[i,:,:]*Dx(ahat2[i,:,:],dx,1) + e22[i,:,:]*Dx(ahat2[i,:,:],dx,2)) \
+                -np.sqrt(3)*(e21[i,:,:]*Dx(nhat[i,:,:],dx,1) + e22[i,:,:]*Dx(nhat[i,:,:],dx,2) )\
+                +6*ahat2[i,:,:]*nhat[i,:,:] - 4*(n_times[i,:,:]**2 + n_plus[i,:,:]**2) + 2*nhat[i,:,:]**2
+
+    S_12[i,:,:] = np.sqrt(3)/2*(e11[i,:,:]*Dx(ahat2[i,:,:],dx,1) + e12[i,:,:]*Dx(ahat2[i,:,:],dx,2) + \
+                                e21[i,:,:]*Dx(ahat1[i,:,:],dx,1) + e22[i,:,:]*Dx(ahat1[i,:,:],dx,2) + \
+                                e11[i,:,:]*Dx(nhat[i,:,:],dx,1) + e12[i,:,:]*Dx(nhat[i,:,:],dx,2) - \
+                                e21[i,:,:]*Dx(n_times[i,:,:],dx,1) - e22[i,:,:]*Dx(n_times[i,:,:],dx,2)) \
+                -3*ahat1[i,:,:]*nhat[i,:,:] + 3*ahat2[i,:,:]*n_times[i,:,:] + 6*nhat[i,:,:]*n_times[i,:,:]
+
+    S_13[i,:,:] = -np.sqrt(3)*(e21[i,:,:]*Dx(n_plus[i,:,:],dx,1) + e22[i,:,:]*Dx(n_plus[i,:,:],dx,2)) \
+                + 6*ahat2[i,:,:]*n_plus[i,:,:] + 6*nhat[i,:,:]*n_plus[i,:,:]
+
+    S_22[i,:,:] = 2*np.sqrt(3)/3*(e21[i,:,:]*Dx(ahat2[i,:,:],dx,1) + e22[i,:,:]*Dx(ahat2[i,:,:],dx,2)) \
+                - np.sqrt(3)/3*(e11[i,:,:]*Dx(ahat1[i,:,:],dx,1) + e12[i,:,:]*Dx(ahat1[i,:,:],dx,2)) \
+                +np.sqrt(3)*(e11[i,:,:]*Dx(nhat[i,:,:],dx,1) + e12[i,:,:]*Dx(nhat[i,:,:],dx,2)) \
+                -6*ahat1[i,:,:]*n_times[i,:,:] - 4*(n_plus[i,:,:]**2 + nhat[i,:,:]**2) + 2*n_times[i,:,:]**2
+
+    S_23[i,:,:] = np.sqrt(3)*(e11[i,:,:]*Dx(n_plus[i,:,:],dx,1) + e12[i,:,:]*Dx(n_plus[i,:,:],dx,2)) \
+                - 6*ahat1[i,:,:]*n_plus[i,:,:] + 6*n_times[i,:,:]*n_plus[i,:,:]
+
+    S_33[i,:,:] = -np.sqrt(3)/3*(e11[i,:,:]*Dx(ahat1[i,:,:],dx,1) + e12[i,:,:]*Dx(ahat1[i,:,:],dx,2) \
+                                + e21[i,:,:]*Dx(ahat2[i,:,:],dx,1) + e22[i,:,:]*Dx(ahat2[i,:,:],dx,2))\
+                + np.sqrt(3)*(-e11[i,:,:]*Dx(n_times[i,:,:],dx,1) - e12[i,:,:]*Dx(n_times[i,:,:],dx,2) \
+                          +  e21[i,:,:]*Dx(nhat[i,:,:],dx,1) + e22[i,:,:]*Dx(nhat[i,:,:],dx,2)) \
+                + 6*ahat1[i,:,:]*n_times[i,:,:] - 6*ahat2[i,:,:]*nhat[i,:,:] \
+                + 8*n_plus[i,:,:]**2 + 2*(nhat[i,:,:]**2 + n_times[i,:,:]**2)
     
-    # ricci_scalar_3_t[i,:,:] = ricci_scalar_3[i,:,:]*t[i]**(4/3)
-    
+
+
+    #------------------------- Hamiltonian Constraint -------------------------------
+
+    C_H[i,:,:] = 4*np.sqrt(3)*e1(ahat1[i,:,:],e11[i,:,:],e12[i,:,:],dx) + 4*np.sqrt(3)*e2(ahat2[i,:,:],e21[i,:,:],e22[i,:,:],dx) + 6*H[i,:,:]**2 - 18*(ahat1[i,:,:]**2 + ahat2[i,:,:]**2) \
+                        - 6*(nhat[i,:,:]**2 + n_times[i,:,:]**2 + n_plus[i,:,:]**2) - 6*(sigma_plus[i,:,:]**2 + sigma_minus[i,:,:]**2 + sigma2[i,:,:]**2 + sigma3[i,:,:]**2 + sigma_times[i,:,:]**2)\
+                        - 2*T_00[i,:,:]
+
+
+     #------------------------- Frame Components -------------------------------
     max_frame_comp[i,:,:] = np.maximum.reduce([np.abs(e11[i,:,:]),np.abs(e12[i,:,:]),np.abs(e13[i,:,:]),\
                                         np.abs(e21[i,:,:]),np.abs(e22[i,:,:]),np.abs(e23[i,:,:]),\
                                             np.abs(e33[i,:,:])])
+
+     #------------------------- Spatial Determinant \sqrt{h} ------------------------------------------------------
+
+    spatial_det[i,:,:] = 1/((e11[i,:,:]*e22[i,:,:]-e12[i,:,:]*e21[i,:,:])*e33[i,:,:])
+
+     #------------------------- Ellis-Wainwright Close to FLRW Scalars (see eqn 2.58) -------------------------------
+
+    H_EW_norm[i,:,:] = np.sqrt(e1(H[i,:,:],e11[i,:,:],e12[i,:,:],dx)**2 + e2(H[i,:,:],e21[i,:,:],e22[i,:,:],dx)**2)/H[i,:,:]**2
+
+    T_00_EW_norm[i,:,:] = np.sqrt(e1(T_00[i,:,:],e11[i,:,:],e12[i,:,:],dx)**2 + e2(T_00[i,:,:],e21[i,:,:],e22[i,:,:],dx)**2)/(H[i,:,:]*T_00[i,:,:])
+
+kretschmann_scalar_3 = 4*(S_11**2 + S_22**2 + S_33**2 + 2*S_12**2 + 2*S_13**2 + 2*S_23**2) + 1/3*ricci_scalar_3**2 
+
+kretschmann_scalar_3_normalised = kretschmann_scalar_3*(H**(-8/3))
+
+# Hamiltonian_hubble = 1 + ricci_scalar_3/(6*H) - T_00/(3*H**2) - sigma_scalar/H
     
 
-# plt.plot(t[:],np.max(np.abs(sigma_scalar/H),axis=(1,2))[:],'x-',label=r'$\max |\sigma_{AB}\sigma^{AB}|$')
-# plt.plot(t[:],np.max(np.abs(ricci_scalar_3),axis=(1,2))[:],label=r'$\max |{}^{(3)}R|$')
-# # plt.plot(t,np.max(np.abs(ricci_scalar_3_t),axis=(1,2)),label=r'$\max |{}^{(3)}R x t^{4/3}|$')
-# plt.plot(t[:],np.max(np.abs(T_00/(3*H**2)),axis=(1,2))[:],label=r'$\max |T_{00}|$')
-# plt.plot(t[:],np.max(np.abs(alpha),axis=(1,2))[:],label=r'$\max |\alpha|$')
-# # plt.plot(t,np.min(np.abs(T_00/(3*H**2)),axis=(1,2)),label=r'$\min |T_{00}|$')
-# # plt.plot(t,np.max(np.abs(n_plus/H),axis=(1,2)),label=r'$\max |n_{+}|$')
-# # plt.plot(t,np.max(np.abs(n_times/H),axis=(1,2)),label=r'$\max |n_{-}|$')
-# # plt.plot(t,np.max(np.abs(ahat1/H),axis=(1,2)),label=r'$\max |\hat{a}_{1}|$')
-# # plt.plot(t,np.max(np.abs(ahat2/H),axis=(1,2)),label=r'$\max |\hat{a}_{2}|$')
-# # plt.plot(t,np.max(np.abs(max_frame_comp),axis=(1,2)),label=r'$\max |e_{A}^{\Omega}|$')
-# # plt.plot(t,np.max(np.abs(T_01),axis=(1,2)),label=r'$\max |T_{01}|$')
-# plt.xlabel(r'$t$')
-# plt.yscale('log')
-# plt.legend()
-# plt.show()
+# plt.plot(t[:],np.max(np.abs(np.sqrt(sigma_scalar)/H),axis=(1,2))[:],'x-',label=r'$\max |\sigma_{AB}\sigma^{AB}/H|$')
+# plt.plot(t[:],np.max(np.abs(H_EW_norm),axis=(1,2))[:],'x-',label=r'$\max |\nabla_{A}H|/H^{2}$')
+# plt.plot(t[:],np.max(np.abs(T_00_EW_norm),axis=(1,2))[:],'x-',label=r'$\max |\nabla_{A}T_00|/(T_00*H)$')
+# plt.plot(t[:],np.max(np.abs(ricci_scalar_3/(6*H**2)),axis=(1,2))[:],label=r'$\max |{}^{(3)}R/H^2|$')
+# plt.plot(t[:],np.max(np.abs(T_00/(3*H**2)),axis=(1,2))[:],label=r'$\max |T_{00}/(3H^2)|$')
+plt.plot(t[:],np.max(np.abs(kretschmann_scalar_3),axis=(1,2))[:],label=r'$\max |{}^{(3)}K|$')
+plt.plot(t[:],np.max(np.abs(kretschmann_scalar_3_normalised),axis=(1,2))[:],label=r'$\max |{}^{(3)}K(\sqrt{h})^{4/3}|$')
+plt.xlabel(r'$t$')
+plt.yscale('log')
+plt.legend()
+plt.show()
 
 
 
@@ -355,7 +432,7 @@ for i in range(np.shape(t)[0]):
 #     # levels = np.linspace(0.0, 1.0, 200)
 
 #     # "Conserved" Variables
-#     plt.contour(x_coords,y_coords,T_01[i,:,:], levels=100)
+#     plt.contour(x_coords,y_coords,T_00[i,:,:], levels=100)
 #     # plt.contourf(x_coords,y_coords,nu_norm[i,:,:], levels=100)
 #     # plt.contourf(x_coords,y_coords,nu1[i,:,:], levels=100)
 #     # plt.contourf(x_coords,y_coords,nu2[i,:,:], levels=100)
@@ -376,7 +453,7 @@ for i in range(np.shape(t)[0]):
 # Contour Plot at Fixed timestep
 #------------------------------------------
 
-# i = -1
+i = -1
 # print(t[i])
 # # var = 16
 # fig, ax = plt.subplots()
@@ -394,33 +471,37 @@ for i in range(np.shape(t)[0]):
 
 
 # "Conserved" Variables
-# plt.figure(1)
-# plt.contourf(x_coords,y_coords,T_00[i,:,:]/(3*H[i,:,:]**2), levels=200)
-# # cnt = plt.contourf(x_coords,y_coords,rho[i,:,:]/np.max(rho[i,:,:]), levels=200)#,label='Zeta Density Grad')
-# plt.colorbar()
-# plt.xlabel(r'$x^{1}$')
-# plt.ylabel(r'$x^{2}$')
-# # cnt.set_edgecolor("face")
-# # plt.savefig(f'rho_t{t[i]:.2f}_GaussData.png', dpi=300)
-# # plt.legend()
+plt.figure(1)
+plt.contourf(x_coords,y_coords,np.log10(kretschmann_scalar_3_normalised[i,:,:]),levels=100)
+# plt.contourf(x_coords,y_coords,np.log10(sigma_scalar[i,:,:]),levels=100)
+# cnt = plt.contourf(x_coords,y_coords,rho[i,:,:]/np.max(rho[i,:,:]), levels=200)#,label='Zeta Density Grad')
+plt.colorbar()
+plt.xlabel(r'$x^{1}$')
+plt.ylabel(r'$x^{2}$')
+plt.title(r'Plot of $\sigma/H$')
+# cnt.set_edgecolor("face")
+# plt.savefig(f'rho_t{t[i]:.2f}_GaussData.png', dpi=300)
+# plt.legend()
 
-# # plt.figure(2)
-# # plt.contour(x_coords,y_coords,T_01[i,:,:], levels=100)
-# # # cnt = plt.contourf(x_coords,y_coords,rho[i,:,:]/np.max(rho[i,:,:]), levels=200)#,label='Zeta Density Grad')
-# # # plt.colorbar()
-# # plt.xlabel(r'$x^{1}$')
-# # plt.ylabel(r'$x^{2}$')
+plt.figure(2)
+plt.contourf(x_coords,y_coords,np.log10(kretschmann_scalar_3_normalised[i,:,:]/np.max(kretschmann_scalar_3_normalised[0,:,:])),levels=100)
+# plt.contourf(x_coords,y_coords,np.log10(T_00_EW_norm[i,:,:]),levels=100)
+plt.colorbar()
+plt.title(r'Plot of $|\nabla_{a}T_00|/(H*T_00)$')
+plt.xlabel(r'$x^{1}$')
+plt.ylabel(r'$x^{2}$')
 
-# plt.figure(3)
-# plt.contourf(x_coords,y_coords,sigma_scalar[i,:,:]/(H[i,:,:]), levels=200)
-# # cnt = plt.contourf(x_coords,y_coords,rho[i,:,:]/np.max(rho[i,:,:]), levels=200)#,label='Zeta Density Grad')
-# # plt.colorbar()
-# plt.xlabel(r'$x^{1}$')
-# plt.ylabel(r'$x^{2}$')
+plt.figure(3)
+plt.contourf(x_coords,y_coords,np.log10(kretschmann_scalar_3_normalised[i,:,:]/np.max(kretschmann_scalar_3_normalised[i,:,:])),levels=100)
+# plt.contourf(x_coords,y_coords,np.log10(H_EW_norm[i,:,:]),levels=100)
+plt.colorbar()
+plt.xlabel(r'$x^{1}$')
+plt.ylabel(r'$x^{2}$')
+plt.title(r'Plot of $|\nabla_{a}H|/H^2$')
 
 
-# plt.colorbar()
-# plt.show()
+
+plt.show()
 
 
 
@@ -428,19 +509,19 @@ for i in range(np.shape(t)[0]):
 #-----------------------------------
 # 3D Plot Animation
 #-----------------------------------
-var = 14
-fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
-skip = 1
-for i in range(0,np.shape(t)[0],4):
+# var = 14
+# fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+# skip = 1
+# for i in range(0,np.shape(t)[0],4):
 
     
-        CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],T_00[i,::skip,::skip], cmap=cm.coolwarm)
-        # plt.colorbar()
-        # ax.set_zlim(-0.1,0.1)
-        plt.draw()
-        plt.title(t[i])
-        plt.pause(0.01)
-        ax.cla()
+#         CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],T_01[i,::skip,::skip], cmap=cm.coolwarm)
+#         # plt.colorbar()
+#         # ax.set_zlim(-0.1,0.1)
+#         plt.draw()
+#         plt.title(t[i])
+#         plt.pause(0.01)
+#         ax.cla()
 
 
 
@@ -448,7 +529,7 @@ for i in range(0,np.shape(t)[0],4):
 # 3D Plot Fixed Timestep
 #-----------------------------------
 # fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
-# i = 150
+# i = -1
 # var = 20
 # # vmin = soln[i,var,:,:].min()
 # # vmax = soln[i,var,:,:].max()
@@ -460,7 +541,7 @@ for i in range(0,np.shape(t)[0],4):
 # # CS = ax.plot_surface(x_coords,y_coords,density_grad[0,i,:,:], cmap=cm.coolwarm)
 
 # # CS = ax.plot_surface(x_coords,y_coords,density_grad[i,:,:], cmap=cm.coolwarm)
-# CS = ax.plot_surface(x_coords,y_coords,H[i,:,:], cmap=cm.coolwarm)
+# CS = ax.plot_surface(x_coords,y_coords,T_01[i,:,:], cmap=cm.coolwarm)
 
 
 # # plt.colorbar()

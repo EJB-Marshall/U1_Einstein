@@ -61,7 +61,8 @@ module einstein_euler_initial_data_mod
 
         !------------------- Initial Data for Turbulence and Norm Inflation tests -----------------------
         H = a1
-        rho = 1.5_dp + 1.2_dp*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
+        ! rho = 1.5_dp + 1.2_dp*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
+        rho = 1.0_dp + 0.75_dp*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
         ! rho = a1 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
         T_00 = rho
         Z_plus = a3
