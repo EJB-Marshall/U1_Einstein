@@ -6,11 +6,11 @@ Ngz = 3
 
 &Sim_Params
 t0 = 1.000000000000000e+00
-tend = 1.000000000000000e+04
-filename = 'test_N50_K0p2_Dust.hdf5'
+tend = 2.000000000000000e+01
+filename = 'test_run.hdf5'
 /
 &Aux_Params
-aux1 = 0.000000000000000e+00
+aux1 = 2.000000000000000e-01
 aux2 = 4.000000000000000e+00
 aux3 = 0.000000000000000e+00
 /

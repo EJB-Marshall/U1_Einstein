@@ -242,6 +242,179 @@ module einstein_euler_mod
         real(dp), intent(out) :: prims(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4) ! Primitive matter variables
         real(dp), intent(out) :: lapse(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
 
+        ! Frame Variables
+        real(dp) :: e11(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), e12(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    e13(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), e21(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    e22(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), e23(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    e33(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+
+        ! Gravitational Variables
+        real(dp) :: sigma_plus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), sigma_minus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    sigma_times(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), sigma3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    sigma2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), n_plus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    n_times(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), nhat(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    ahat1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), ahat2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    H(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+
+        ! Matter/Fluid Variables
+        real(dp) :: T_00(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_01(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    T_02(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_03(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz) ! Stress-Energy components with both indices up!
+        real(dp) :: rho(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), nu1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    nu2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), nu3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    nu_norm(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Gamma2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), pressure(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), K, n
+
+
+        ! Stress-Energy Tensor Components (Indices Down!)
+        real(dp) :: T_11_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz),&
+                    T_22_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz),&
+                    T_33_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+
+
+        ! SOR Iteration Coefficients/Variables
+        real(dp) :: A1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    A2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    A3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    A4(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    A5(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    A6(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    res(1:cgrid%Nx,1:cgrid%Ny), &
+                    lapse0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    tau, dttau, omega, tol, denom
+        integer :: iter, iter_max, i, j
+
+
+        ! Define parameters for frequently used square roots etc.
+        real(dp), parameter :: Sqrt3 = sqrt(3.0_dp), TwoSqrt3 = 2.0_dp*sqrt(3.0_dp)
+        real(dp) :: dx, dy
+        integer :: Nx, Ny, Ngz
+        
+        dx = cgrid%dx
+        dy = cgrid%dy
+        Nx = cgrid%Nx
+        Ny = cgrid%Ny
+        Ngz = cgrid%Ngz
+
+
+        ! Assign solution variables
+        e11 = u(:,:,1)
+        e12 = u(:,:,2)
+        e13 = u(:,:,3)
+        e21 = u(:,:,4)
+        e22 = u(:,:,5)
+        e23 = u(:,:,6)
+        e33 = u(:,:,7)
+        sigma_plus = u(:,:,8)
+        sigma_minus = u(:,:,9)
+        sigma_times = u(:,:,10)
+        sigma2 = u(:,:,11)
+        sigma3 = u(:,:,12)
+        ahat1 = u(:,:,13)
+        ahat2 = u(:,:,14)
+        H = u(:,:,15)
+        nhat = u(:,:,16)
+        n_plus = u(:,:,17)
+        n_times = u(:,:,18)
+        T_00 = u(:,:,19)
+        T_01 = u(:,:,20)
+        T_02 = u(:,:,21)
+        T_03 = u(:,:,22)
+        rho = prims(:,:,1)
+        nu1 = prims(:,:,2)
+        nu2 = prims(:,:,3)
+        nu3 = prims(:,:,4)
+
+        ! Auxiliary Fluid Variables
+        nu_norm = nu1**2 + nu2**2 + nu3**2
+        Gamma2 = 1.0_dp/(1.0_dp - nu_norm)
+        K = this%K
+        n = this%n
+        pressure = K*rho**((n + 1.0_dp)/n)
+        
+
+        ! ! Compute *Total* Stress-Energy Tensor Components (Both indices down!)
+        T_11_down = Gamma2*(rho + pressure)*nu1**2 + pressure
+        T_22_down = Gamma2*(rho + pressure)*nu2**2 + pressure
+        T_33_down = Gamma2*(rho + pressure)*nu3**2 + pressure
+
+        ! Set monotonic function tau and its time derivative
+        tau = exp(-t)
+        dttau = -exp(-t)
+
+        ! Compute Iteration Coefficients
+        A1 = e11**2 + e21**2
+        A2 = e12**2 + e22**2
+        A3 = 2.0_dp*(e11*e12 + e21*e22)
+        A4 = e11*FD_C4_fun(dx,Nx,Ngz,1,e11) + e12*FD_C4_fun(dx,Nx,Ngz,2,e11) + e21*FD_C4_fun(dx,Nx,Ngz,1,e21) + e22*FD_C4_fun(dx,Nx,Ngz,2,e21) &
+            - TwoSqrt3*e11*ahat1 - TwoSqrt3*e21*ahat2
+        A5 = e11*FD_C4_fun(dx,Nx,Ngz,1,e12) + e12*FD_C4_fun(dx,Nx,Ngz,2,e12) + e21*FD_C4_fun(dx,Nx,Ngz,1,e22) + e22*FD_C4_fun(dx,Nx,Ngz,2,e22) &
+            - TwoSqrt3*e12*ahat1 - TwoSqrt3*e22*ahat2
+        A6 = -(6.0_dp*(sigma_plus**2 + sigma_minus**2 + sigma_times**2 + sigma2**2 + sigma3**2) + 0.5_dp*(T_00 + T_11_down + T_22_down + T_33_down) + (tau**2)/3.0_dp)
+
+        ! SOR Iterative Update
+        tol = 1e-10_dp
+        iter = 0
+        omega = 1.5_dp
+        iter_max = 10000
+        lapse = this%lapse
+        do while (iter < iter_max)
+            iter = iter + 1
+            lapse0 = lapse
+
+            ! SOR Update (Currently assumes dx=dy!)
+            do j = 1,Ny
+                do i = 1,Nx
+                    denom = -2.0_dp/(dx**2)*(A1(i,j) + A2(i,j)) + A6(i,j)
+                    lapse(i,j) = (1.0_dp - omega)*lapse(i,j) + omega*(-A1(i,j)/(dx**2)*(lapse(i-1,j) + lapse(i+1,j)) -A2(i,j)/(dy**2)*(lapse(i,j-1) + lapse(i,j+1)) &
+                                    -A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
+                                    - A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
+                                    - A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
+                                    + dttau)/denom
+
+                end do
+            end do
+
+
+            !### Apply BCs to new iterate
+            ! Right Boundaries
+            lapse(Nx+1:Nx+Ngz,:) = lapse(1:Ngz,:)
+            lapse(:,Ny+1:Ny+Ngz) = lapse(:,1:Ngz)
+
+            ! Left Boundaries
+            lapse(1-Ngz:0,:) = lapse(Nx-Ngz+1:Nx,:)
+            lapse(:,1-Ngz:0) = lapse(:,Ny-Ngz+1:Ny)
+
+            ! Compute residual
+            do j = 1,Ny
+                do i = 1,Nx
+
+                    denom = -2.0_dp/(dx**2)*(A1(i,j) + A2(i,j)) + A6(i,j)
+                    res(i,j) = lapse(i,j) - (-A1(i,j)/(dx**2)*(lapse(i-1,j) + lapse(i+1,j)) -A2(i,j)/(dy**2)*(lapse(i,j-1) + lapse(i,j+1)) &
+                                    -A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
+                                    - A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
+                                    - A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
+                                    + dttau)/denom
+
+                end do
+            end do
+
+            ! Check if max iterations reached
+            if (maxval(abs(res)) < tol) then
+                ! print *, "Lapse converged in ", iter, " iterations"
+                exit
+            end if
+
+
+        end do
+
+        if (iter == iter_max) then
+            print *, "WARNING: Max iterations reached without reaching tolerance"
+            print *, maxval(abs(res))
+        end if
+
+        ! Update system's lapse variable
+        this%lapse = lapse
+
+
     end subroutine
 
 
@@ -758,11 +931,24 @@ module einstein_euler_mod
         nu2 = prims(:,:,3)
         nu3 = prims(:,:,4)
 
-        ! Gauge Quantities 
+
+        !#---------------------------------------
+        !# Gauge Quantities
+        !#---------------------------------------
         Omega3 = 0.0_dp
         ! alpha = 1.0_dp
         ! udot1 = 0.0_dp
         ! udot2 = 0.0_dp
+
+        !------- CMC Slicing -------
+
+        alpha = this%lapse
+        ! H = 1.0_dp/3.0_dp*exp(-t)
+        H = 1.0_dp/3.0_dp*t
+        udot1 = alpha**(-1)*e1(alpha)
+        udot2 = alpha**(-1)*e2(alpha)
+
+        !----------------------------------------
 
         ! Auxiliary Fluid Variables
         nu_norm = nu1**2 + nu2**2 + nu3**2
@@ -927,11 +1113,11 @@ module einstein_euler_mod
         !---------------- Gauge Sources -----------------------!
 
         ! Constant lapse, no evolution
-        ! sources(:,:,23) = 0.0_dp
+        sources(:,:,23) = 0.0_dp
 
-        ! sources(:,:,24) = 0.0_dp
+        sources(:,:,24) = 0.0_dp
 
-        ! sources(:,:,25) = 0.0_dp
+        sources(:,:,25) = 0.0_dp
 
         ! Generalised harmonic slicing, \box t = f with zero shift and f = kappa(t)*(alpha-alpha_{0})/alpha^{3} for some  alpha0 >0, kappa(t) <0
         ! alpha0 = 1.0_dp
@@ -976,16 +1162,16 @@ module einstein_euler_mod
 
 
         ! Bona-Maso type slicing with zero shift and f(\alpha) = e^{-\alpha}/(\alpha)
-        sources(:,:,23) = 3.0_dp*H*exp(-alpha)
+        ! sources(:,:,23) = 3.0_dp*H*exp(-alpha)
 
-        sources(:,:,24) = -3.0_dp*H*exp(-alpha)*(alpha**(-1) + 1.0_dp)*udot1 + H*udot1*(3.0_dp*exp(-alpha)*alpha**(-1) - 1.0_dp) + 2.0_dp*sigma_plus*udot1 &
-                        - (Sqrt3*sigma3 + Omega3)*udot2 + 9.0_dp/2.0_dp*exp(-alpha)*alpha**(-1)*(Sqrt3*sigma_plus*ahat1 - 3.0_dp/2.0_dp*sigma3*ahat2 + n_times*sigma_minus &
-                        + 0.5_dp*nhat*sigma3 + n_plus*sigma_times - 1.0_dp/6.0_dp*T_01_down)
+        ! sources(:,:,24) = -3.0_dp*H*exp(-alpha)*(alpha**(-1) + 1.0_dp)*udot1 + H*udot1*(3.0_dp*exp(-alpha)*alpha**(-1) - 1.0_dp) + 2.0_dp*sigma_plus*udot1 &
+        !                 - (Sqrt3*sigma3 + Omega3)*udot2 + 9.0_dp/2.0_dp*exp(-alpha)*alpha**(-1)*(Sqrt3*sigma_plus*ahat1 - 3.0_dp/2.0_dp*sigma3*ahat2 + n_times*sigma_minus &
+        !                 + 0.5_dp*nhat*sigma3 + n_plus*sigma_times - 1.0_dp/6.0_dp*T_01_down)
 
-        sources(:,:,25) = -3.0_dp*H*exp(-alpha)*(alpha**(-1) + 1.0_dp)*udot2 + H*udot2*(3.0_dp*exp(-alpha)*alpha**(-1) - 1.0_dp) - (sigma_plus + Sqrt3*sigma_minus)*udot2 &
-                        - (Sqrt3*sigma3 -Omega3)*udot1 + 9.0_dp/2.0_dp*exp(-alpha)*alpha**(-1)*(-3.0_dp/2.0_dp*sigma3*ahat1 &
-                        - Sqrt3/2.0_dp*ahat2*(sigma_plus + Sqrt3*sigma_minus) + 1.0_dp/(TwoSqrt3)*nhat*(3.0_dp*sigma_plus - Sqrt3*sigma_minus) &
-                        - 0.5_dp*n_times*sigma3 - n_plus*sigma2 - 1.0_dp/6.0_dp*T_02_down)
+        ! sources(:,:,25) = -3.0_dp*H*exp(-alpha)*(alpha**(-1) + 1.0_dp)*udot2 + H*udot2*(3.0_dp*exp(-alpha)*alpha**(-1) - 1.0_dp) - (sigma_plus + Sqrt3*sigma_minus)*udot2 &
+        !                 - (Sqrt3*sigma3 -Omega3)*udot1 + 9.0_dp/2.0_dp*exp(-alpha)*alpha**(-1)*(-3.0_dp/2.0_dp*sigma3*ahat1 &
+        !                 - Sqrt3/2.0_dp*ahat2*(sigma_plus + Sqrt3*sigma_minus) + 1.0_dp/(TwoSqrt3)*nhat*(3.0_dp*sigma_plus - Sqrt3*sigma_minus) &
+        !                 - 0.5_dp*n_times*sigma3 - n_plus*sigma2 - 1.0_dp/6.0_dp*T_02_down)
 
         contains 
 
@@ -1144,17 +1330,6 @@ module einstein_euler_mod
         udot2 = u(:,:,25)
 
 
-        ! Gauge Quantities 
-        Omega3 = 0.0_dp
-        ! alpha = 1.0_dp
-        ! udot1 = 0.0_dp
-        ! udot2 = 0.0_dp
-
-        ! print *, "---------------"
-        ! print *, "t =", t
-        ! print *, "---------------"
-
-
 
         !#---------------------------------------
         !# Reconstruct Primitive Variables
@@ -1173,6 +1348,25 @@ module einstein_euler_mod
         ! call primitive_to_conserved(this,prims_minus_x,cons_minus_x)
         ! call primitive_to_conserved(this,prims_plus_y,cons_plus_y)
         ! call primitive_to_conserved(this,prims_minus_y,cons_minus_y)
+
+
+
+        !#---------------------------------------
+        !# Gauge Quantities
+        !#---------------------------------------
+        Omega3 = 0.0_dp
+        ! alpha = 1.0_dp
+        ! udot1 = 0.0_dp
+        ! udot2 = 0.0_dp
+
+        !------- CMC Slicing -------
+
+        call compute_CMC_lapse(this,t,cgrid,u,prims,alpha)
+        ! H = 1.0_dp/3.0_dp*exp(-t)
+        H = 1.0_dp/3.0_dp*t
+        udot1 = alpha**(-1)*e1(alpha)
+        udot2 = alpha**(-1)*e2(alpha)
+
 
         !#-------------------------------------------------------
         !# Reconstruct Gravitational Variables for Fluid Fluxes
@@ -1298,12 +1492,11 @@ module einstein_euler_mod
                             -1.0_dp/TwoSqrt3*e1(Omega3) + sources(1:Nx,1:Ny,14))
 
         ! H
-        dudt(1:Nx,1:Ny,15) = alpha(1:Nx,1:Ny)*(1.0_dp/Sqrt3*e1(ahat1) + 1.0_dp/Sqrt3*e2(ahat2) + 1.0_dp/3.0_dp*e1(udot1) + 1.0_dp/3.0_dp*e2(udot2) &
-                            + sources(1:Nx,1:Ny,15))
+        ! dudt(1:Nx,1:Ny,15) = alpha(1:Nx,1:Ny)*(1.0_dp/Sqrt3*e1(ahat1) + 1.0_dp/Sqrt3*e2(ahat2) + 1.0_dp/3.0_dp*e1(udot1) + 1.0_dp/3.0_dp*e2(udot2) &
+        !                     + sources(1:Nx,1:Ny,15))
 
-        ! H (without Hamiltonian constraint added)
-        ! dudt(1:Nx,1:Ny,15) = (1.0_dp/3.0_dp*e1(e1(H)) + 1.0_dp/3.0_dp*e2(e2(H)) &
-        !                     + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,15))
+        ! H not updated for CMC slicing:
+        dudt(1:Nx,1:Ny,15) = 0.0_dp
 
         ! nhat
         dudt(1:Nx,1:Ny,16) = alpha(1:Nx,1:Ny)*(1.0_dp/TwoSqrt3*e1(Omega3) - 0.5_dp*e1(sigma3) - Sqrt3/2.0_dp*e2(sigma_plus) + 0.5_dp*e2(sigma_minus) &
@@ -1359,11 +1552,11 @@ module einstein_euler_mod
         !-------------------- Gauge Variables -----------------!
 
         ! Constant lapse, not evolved
-        ! dudt(1:Nx,1:Ny,23) = 0.0_dp
+        dudt(1:Nx,1:Ny,23) = 0.0_dp
 
-        ! dudt(1:Nx,1:Ny,24) = 0.0_dp
+        dudt(1:Nx,1:Ny,24) = 0.0_dp
 
-        ! dudt(1:Nx,1:Ny,25) = 0.0_dp
+        dudt(1:Nx,1:Ny,25) = 0.0_dp
 
         ! HGeneralised armonic Slicing 
         ! dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
@@ -1386,13 +1579,13 @@ module einstein_euler_mod
 
 
         ! Bona-Maso Type Slicing w/ f(alpha) = e^{-\alpha}/alpha
-        dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
+        ! dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
 
-        dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*exp(-alpha)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
-                            + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
+        ! dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*exp(-alpha)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
+        !                     + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
 
-        dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*exp(-alpha)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
-                            + 1.0_dp/TwoSqrt3*e2(sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
+        ! dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*exp(-alpha)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
+        !                     + 1.0_dp/TwoSqrt3*e2(sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
 
 
         

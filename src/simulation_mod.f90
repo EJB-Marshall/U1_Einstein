@@ -62,7 +62,7 @@ module simulation_mod
         time_buffer(buffer_index) = this%t0
 
         ! Adjust how frequently we save data
-        tsave = this%t0 + 10.0_dp ! Save every tsave increments of coordinate time
+        tsave = this%t0 + 0.05_dp ! Save every tsave increments of coordinate time
 
         ! Initialise HDF5 File
         call initialise_hdf(trim(this%filename),this%patches,buffer_size)
@@ -135,7 +135,7 @@ module simulation_mod
 
 
                 time_buffer(buffer_index) = this%t0
-                tsave = tsave + 10.0_dp
+                tsave = tsave + 0.05_dp
                 print *, "t is", this%t0
                 print *, "dt is", dt
                 print *, " "

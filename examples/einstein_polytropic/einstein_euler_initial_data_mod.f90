@@ -223,7 +223,6 @@ module einstein_euler_initial_data_mod
             psi(:,1-Ngz:0) = psi(:,Ny-Ngz+1:Ny)
             
             ! Check if max iterations reached
-            print *, maxval(abs(res))
             if (maxval(abs(res)) < tol) then
                 print *, "Initial Data converged in ", iter, " iterations"
                 exit
