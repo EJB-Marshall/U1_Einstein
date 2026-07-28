@@ -5,7 +5,7 @@ SRC_DIR = ../../src
 LIB_DIR = ../../src
 LIB_NAME = libCS_modules.a
 LDFLAGS = -fopenmp -L/opt/homebrew/lib \
-		-lhdf5_fortran -lhdf5_f90cstub -lhdf5 #-g
+		-lhdf5_fortran -lhdf5_f90cstub -lhdf5  -lmpi_mpifh -lmpi #-g
 
 # Include path for modules
 INCLUDE_FLAGS = -I$(SRC_DIR)

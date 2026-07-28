@@ -24,9 +24,9 @@ call system_clock(beginning, rate)
 !#######################################
 call read_params()
 
-call einstein_euler_sys%system_init()
-
 call create_patch_grid(0.0_dp,2.0_dp*pi,0.0_dp,2.0_dp*pi,Nx,Ny,Ngz,patch_grid)
+
+call einstein_euler_sys%system_init(patch_grid)
 
 call create_new_patch(patch_grid,einstein_euler_sys,t0,1,patches)
 

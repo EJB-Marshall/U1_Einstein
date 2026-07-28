@@ -1,5 +1,6 @@
 module grid_mod
     use real_type_mod, only: dp
+    use mpi 
     implicit none
 
     !!################################ GRID MOD ######################################################
@@ -14,7 +15,7 @@ module grid_mod
     !! Ny - Number of cell centres in the y-direction
     !! Ngz - Number of ghost points at each boundary (same in x and y directions) \
     !! coordinates - The coordinates of the grid *including* ghost points, indexing (1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz) \
-    !! 
+    !! boundary_type - True for external boundary, False for internal (MPI) boundary
     !!
     !!##############################################################################################
 
@@ -24,7 +25,27 @@ module grid_mod
     real(dp) :: x_min, x_max, y_min, y_max, dx, dy
     integer ::  Nx, Ny, Ngz
     real(dp), allocatable, dimension(:,:) :: coordinates_x, coordinates_y ! Computational coordinates
-    real(dp), allocatable, dimension(:,:) :: coordinates_theta, coordinates_phi ! Physical coordinates
+
+    ! real(dp), allocatable, dimension(:,:) :: coordinates_theta, coordinates_phi ! Physical coordinates, holdover from cubed sphere code
+
+    logical :: boundary_type(4) ! This is only used for MPI grids, True for external boundary, False for internal (MPI) boundary
+                                ! Index 1 = North Bdy, Index 2 = East Bdy, Index 3 = South Bdy, Index 4 = West Bdy
+
+
+    !-----------------------------------------------------------------
+    ! Grid Boundaries
+    !                 North Bdy (Index = 1)
+    !               [-----------------------]
+    !               [                       ]
+    !               [   yc                  ]
+    !               [   ^                   ]
+    !  West Bdy     [   |                   ] East Bdy 
+    !  (Index = 4)  [   |____> xc           ] (Index = 2)
+    !               [                       ]
+    !               [                       ]
+    !               [-----------------------]
+    !                 South Bdy (Index = 3)
+    !------------------------------------------------------------------
 
     end type grid 
 
@@ -69,6 +90,9 @@ module grid_mod
         do i = 1-Ngz, Ny+Ngz
             patch_grid%coordinates_y(:,i) = y_min + (real(i,dp) - 0.5_dp)*patch_grid%dy ! Compute cell centres in y direction
         end do
+
+        ! All boundaries are external when MPI is not used
+        patch_grid%boundary_type = [.True., .True., .True., .True.]
 
         
     end subroutine create_patch_grid

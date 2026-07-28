@@ -3,7 +3,7 @@ module einstein_euler_mod
     use pde_system_mod
     use grid_mod
     use diff_op_mod
-    use read_parameters_mod, only: Nx, Ny, Ngz, aux1, aux2
+    use read_parameters_mod, only: aux1, aux2
     implicit none
     real(dp), parameter :: pi = acos(-1.0_dp)
 
@@ -12,6 +12,7 @@ module einstein_euler_mod
     real(dp) :: K ! Polytropic Parameter
     real(dp) :: n ! Polytropic Index
     real(dp), allocatable :: pressure(:,:) ! Pressure guess for primitive recovery
+    real(dp), allocatable :: lapse(:,:) ! Lapse guess for CMC elliptic equation
 
     contains 
 
@@ -25,6 +26,7 @@ module einstein_euler_mod
     procedure :: compute_sources
     procedure :: compute_characteristic_speeds_x1
     procedure :: compute_characteristic_speeds_x2
+    procedure :: compute_CMC_lapse
 
 
     end type einstein_euler
@@ -36,9 +38,10 @@ module einstein_euler_mod
     !# Initialise System
     !########################################################
 
-    subroutine einstein_euler_init(this)
+    subroutine einstein_euler_init(this,cgrid)
         implicit none
         class(einstein_euler), intent(inout) :: this
+        type(grid), intent(in) :: cgrid
         ! integer :: i
         ! real(dp) :: dx
 
@@ -49,8 +52,12 @@ module einstein_euler_mod
         this%n = aux2
 
         ! Allocate initial guess for the pressure
-        allocate(this%pressure(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz))
+        allocate(this%pressure(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz))
         this%pressure = 1.0_dp
+
+        ! Allocate initial guess for the lapse (Only needed for CMC slicing!)
+        allocate(this%lapse(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz))
+        this%lapse = 1.0_dp
 
     
     end subroutine einstein_euler_init
@@ -59,11 +66,17 @@ module einstein_euler_mod
     !########################################################
     !# Apply Boundary Conditions
     !########################################################
+
     subroutine einstein_euler_apply_BCs(this,cgrid,u)
         implicit none
         class(einstein_euler), intent(inout) :: this
         type(grid), intent(in) :: cgrid
-        real(dp), intent(inout) :: u(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
+        real(dp), intent(inout) :: u(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,this%Nvar)
+        integer :: Nx, Ny, Ngz
+
+        Nx = cgrid%Nx
+        Ny = cgrid%Ny
+        Ngz = cgrid%Ngz
 
         !-------------------------
         ! Periodic BCs
@@ -80,6 +93,8 @@ module einstein_euler_mod
     
     end subroutine einstein_euler_apply_BCs
 
+
+
     !########################################################
     !# Convert between Primitive and Conserved Variables
     !########################################################
@@ -88,8 +103,8 @@ module einstein_euler_mod
         implicit none
         class(einstein_euler), intent(inout) :: this
         type(grid), intent(in) :: cgrid
-        real(dp), intent(in) :: cons(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4)
-        real(dp), intent(out) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4)
+        real(dp), intent(in) :: cons(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
+        real(dp), intent(out) :: prims(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
         real(dp) :: nu1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     nu2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     nu3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz),&
@@ -176,13 +191,18 @@ module einstein_euler_mod
     end subroutine conserved_to_primitive
 
 
-    subroutine primitive_to_conserved(this,prims,cons)
+    subroutine primitive_to_conserved(this,cgrid,prims,cons)
         implicit none
         class(einstein_euler), intent(inout) :: this
-         real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4)
-        real(dp), intent(out) :: cons(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4)
+        type(grid), intent(in) :: cgrid
+         real(dp), intent(in) :: prims(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
+        real(dp), intent(out) :: cons(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
         real(dp) :: rho, nu1, nu2, nu3, nu_norm, Gamma2, pressure
-        integer :: i, j
+        integer :: i, j, Nx, Ny, Ngz
+
+        Nx = cgrid%Nx
+        Ny = cgrid%Ny
+        Ngz = cgrid%Ngz
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -209,20 +229,37 @@ module einstein_euler_mod
     end subroutine primitive_to_conserved
 
 
+    !########################################################
+    !# Solve Elliptic Equation for Lapse (CMC Slicing Only!)
+    !########################################################
+
+    subroutine compute_CMC_lapse(this,t,cgrid,u,prims,lapse)
+        implicit none
+        class(einstein_euler), intent(inout) :: this
+        type(grid), intent(in) :: cgrid
+        real(dp), intent(in) :: t
+        real(dp), intent(in) :: u(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,this%Nvar)
+        real(dp), intent(out) :: prims(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4) ! Primitive matter variables
+        real(dp), intent(out) :: lapse(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+
+    end subroutine
+
+
 
     !########################################################
     !# Compute Characteristic Speeds
     !########################################################
 
     ! Characteristic speeds along xi coordinate direction
-    subroutine compute_characteristic_speeds_x1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,char_speed_x)
+    subroutine compute_characteristic_speeds_x1(this,cgrid,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,char_speed_x)
         implicit none
         class(einstein_euler), intent(inout) :: this
+        type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
-        real(dp), intent(in) :: grav_plus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,5), grav_minus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,5)
-        real(dp), intent(in) :: prims_plus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4), prims_minus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4)
-        real(dp), intent(out) :: char_speed_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
-        real(dp) :: char_speed_x_total(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
+        real(dp), intent(in) :: grav_plus_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,5), grav_minus_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,5)
+        real(dp), intent(in) :: prims_plus_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4), prims_minus_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
+        real(dp), intent(out) :: char_speed_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+        real(dp) :: char_speed_x_total(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
         real(dp) :: rho_plus, rho_minus, nu1_plus, nu1_minus, &
                      nu2_plus, nu2_minus, nu3_plus, nu3_minus
         real(dp) :: nu_norm_plus, nu_norm_minus, Gamma2_plus, Gamma2_minus
@@ -230,7 +267,12 @@ module einstein_euler_mod
         real(dp) :: alpha_minus, e11_minus, e12_minus, e21_minus, e22_minus
         real(dp) :: pressure_plus, pressure_minus, cs2_plus, cs2_minus
         real(dp) :: lam1_plus, lam2_plus, lam3_plus, lam4_plus, lam1_minus, lam2_minus, lam3_minus, lam4_minus
-        integer :: i, j
+        integer :: i, j, Nx, Ny, Ngz
+
+
+        Nx = cgrid%Nx
+        Ny = cgrid%Ny
+        Ngz = cgrid%Ngz
 
        do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -321,22 +363,28 @@ module einstein_euler_mod
     end subroutine compute_characteristic_speeds_x1
 
 
-    subroutine compute_characteristic_speeds_x2(this,t,grav_plus_y,grav_minus_y,prims_plus_y, prims_minus_y,char_speed_y)
+    subroutine compute_characteristic_speeds_x2(this,cgrid,t,grav_plus_y,grav_minus_y,prims_plus_y, prims_minus_y,char_speed_y)
         implicit none
         class(einstein_euler), intent(inout) :: this
         real(dp), intent(in) :: t
-        real(dp), intent(in) :: grav_plus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,5), grav_minus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,5)
-        real(dp), intent(in) :: prims_plus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4), prims_minus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4)
-        real(dp), intent(out) :: char_speed_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
-        real(dp) :: char_speed_y_total(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
+        type(grid), intent(in) :: cgrid
+        real(dp), intent(in) :: grav_plus_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,5), grav_minus_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,5)
+        real(dp), intent(in) :: prims_plus_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4), prims_minus_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
+        real(dp), intent(out) :: char_speed_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+        real(dp) :: char_speed_y_total(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
         real(dp) :: rho_plus, rho_minus, nu1_plus, nu1_minus, &
                      nu2_plus, nu2_minus, nu3_plus, nu3_minus
         real(dp) :: nu_norm_plus, nu_norm_minus, Gamma2_plus, Gamma2_minus
         real(dp) :: alpha_plus, e11_plus, e12_plus, e21_plus, e22_plus
         real(dp) :: alpha_minus, e11_minus, e12_minus, e21_minus, e22_minus
         real(dp) :: cs2_plus, cs2_minus
-        real(dp) :: lam1_plus, lam2_plus, lam3_plus, lam4_plus, lam1_minus, lam2_minus, lam3_minus, lam4_minus
-        integer :: i, j
+        real(dp) :: lam1_plus, lam2_plus, lam3_plus, lam4_plus, lam5_plus, lam1_minus, lam2_minus, lam3_minus, lam4_minus, lam5_minus
+        integer :: i, j, Nx, Ny, Ngz
+
+
+        Nx = cgrid%Nx
+        Ny = cgrid%Ny
+        Ngz = cgrid%Ngz
 
 
         do j = 1-Ngz, Ny+Ngz
@@ -382,8 +430,9 @@ module einstein_euler_mod
                         - sqrt((nu_norm_plus - 1.0_dp)*cs2_plus*((e12_plus)**2*(-1.0_dp + cs2_plus*nu_norm_plus - (cs2_plus-1.0_dp)*nu1_plus**2)&
                         + (e22_plus)**2*(-1.0_dp + cs2_plus*nu_norm_plus - (cs2_plus-1.0_dp)*nu2_plus**2) - 2.0_dp*e12_plus*e22_plus*(cs2_plus-1.0_dp)*nu1_plus*nu2_plus))) ! Euler lambda 3
 
-                ! Largest Gravitational Characteristic Speed
+                ! Gravitational Characteristic Speeds
                 lam4_plus = alpha_plus*sqrt(e12_plus**2 + e22_plus**2) 
+                lam5_plus = alpha_plus*sqrt(e11_plus**2 + e21_plus**2) 
 
 
                 ! Euler lambda 1
@@ -399,15 +448,16 @@ module einstein_euler_mod
                         - sqrt((nu_norm_minus - 1.0_dp)*cs2_minus*((e12_minus)**2*(-1.0_dp + cs2_minus*nu_norm_minus - (cs2_minus-1.0_dp)*nu1_minus**2)&
                         + (e22_minus)**2*(-1.0_dp + cs2_minus*nu_norm_minus - (cs2_minus-1.0_dp)*nu2_minus**2) - 2.0_dp*e12_minus*e22_minus*(cs2_minus-1.0_dp)*nu1_minus*nu2_minus))) 
 
-                ! Largest Gravitational Characteristic Speed
+                ! Gravitational Characteristic Speeds
                 lam4_minus = alpha_minus*sqrt(e12_minus**2 + e22_minus**2) 
+                lam5_minus = alpha_minus*sqrt(e11_minus**2 + e21_minus**2) 
                    
                 ! ! Compute the largest value of the characteristic speeds at each cell
                 char_speed_y(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus),&
                                         abs(lam1_minus), abs(lam2_minus), abs(lam3_minus))
 
-                char_speed_y_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus), &
-                                            abs(lam1_minus), abs(lam2_minus), abs(lam3_minus), abs(lam4_minus))
+                char_speed_y_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus), abs(lam5_plus),&
+                                            abs(lam1_minus), abs(lam2_minus), abs(lam3_minus), abs(lam4_minus),abs(lam5_minus))
 
 
                 ! char_speed_y_total(i,j) = max(abs(lam4_plus), abs(lam4_minus))
@@ -430,13 +480,14 @@ module einstein_euler_mod
     !# Compute Fluid Fluxes
     !########################################################
 
-     subroutine compute_fluid_flux_F1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus, flux_F1_minus)
+     subroutine compute_fluid_flux_F1(this,cgrid,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus, flux_F1_minus)
         implicit none
         class(einstein_euler), intent(inout) :: this
+        type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
-        real(dp), intent(in) :: grav_plus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,5), grav_minus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,5)
-        real(dp), intent(in) :: prims_plus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4), prims_minus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4)
-        real(dp), intent(out) :: flux_F1_plus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4), flux_F1_minus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4)
+        real(dp), intent(in) :: grav_plus_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,5), grav_minus_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,5)
+        real(dp), intent(in) :: prims_plus_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4), prims_minus_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
+        real(dp), intent(out) :: flux_F1_plus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4), flux_F1_minus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
         real(dp) :: rho_plus, rho_minus, nu1_plus, nu1_minus, &
                      nu2_plus, nu2_minus, nu3_plus, nu3_minus
         real(dp) :: nu_norm_plus, nu_norm_minus, Gamma2_plus, Gamma2_minus
@@ -445,7 +496,11 @@ module einstein_euler_mod
         real(dp) :: pressure_plus, pressure_minus
         real(dp) :: T_01_plus, T_02_plus, T_11_plus, T_12_plus, T_13_plus, T_22_plus, T_23_plus
         real(dp) :: T_01_minus, T_02_minus, T_11_minus, T_12_minus, T_13_minus, T_22_minus, T_23_minus
-        integer :: i, j
+        integer :: i, j, Nx, Ny, Ngz
+
+        Nx = cgrid%Nx
+        Ny = cgrid%Ny
+        Ngz = cgrid%Ngz
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -517,13 +572,14 @@ module einstein_euler_mod
     end subroutine compute_fluid_flux_F1
 
 
-    subroutine compute_fluid_flux_F2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus, flux_F2_minus)
+    subroutine compute_fluid_flux_F2(this,cgrid,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus, flux_F2_minus)
         implicit none
         class(einstein_euler), intent(inout) :: this
+        type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
-        real(dp), intent(in) :: grav_plus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,5), grav_minus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,5)
-        real(dp), intent(in) :: prims_plus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4), prims_minus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4)
-        real(dp), intent(out) :: flux_F2_plus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4), flux_F2_minus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4)
+        real(dp), intent(in) :: grav_plus_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,5), grav_minus_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,5)
+        real(dp), intent(in) :: prims_plus_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4), prims_minus_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
+        real(dp), intent(out) :: flux_F2_plus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4), flux_F2_minus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
         real(dp) :: rho_plus, rho_minus, nu1_plus, nu1_minus, &
                      nu2_plus, nu2_minus, nu3_plus, nu3_minus
         real(dp) :: nu_norm_plus, nu_norm_minus, Gamma2_plus, Gamma2_minus
@@ -532,7 +588,12 @@ module einstein_euler_mod
         real(dp) :: pressure_plus, pressure_minus
         real(dp) :: T_01_plus, T_02_plus, T_11_plus, T_12_plus, T_13_plus, T_22_plus, T_23_plus
         real(dp) :: T_01_minus, T_02_minus, T_11_minus, T_12_minus, T_13_minus, T_22_minus, T_23_minus
-        integer :: i, j
+        integer :: i, j, Nx, Ny, Ngz
+
+
+        Nx = cgrid%Nx
+        Ny = cgrid%Ny
+        Ngz = cgrid%Ngz
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -607,54 +668,65 @@ module einstein_euler_mod
     !# Compute Sources
     !########################################################
 
-    subroutine compute_sources(this,t,u,prims,sources)
+    subroutine compute_sources(this,t,cgrid,u,prims,sources)
         implicit none
         class(einstein_euler), intent(inout) :: this
-        ! type(grid), intent(in) :: cgrid
+        type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
-        real(dp), intent(in) :: u(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
-        real(dp), intent(out) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,4) ! Primitive matter variables
-        real(dp), intent(out) :: sources(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
+        real(dp), intent(in) :: u(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,this%Nvar)
+        real(dp), intent(out) :: prims(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4) ! Primitive matter variables
+        real(dp), intent(out) :: sources(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,this%Nvar)
 
         ! Frame Variables
-        real(dp) :: e11(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), e12(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    e13(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), e21(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    e22(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), e23(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    e33(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
+        real(dp) :: e11(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), e12(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    e13(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), e21(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    e22(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), e23(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    e33(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
 
         ! Gravitational Variables
-        real(dp) :: sigma_plus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), sigma_minus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    sigma_times(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), sigma3(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    sigma2(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), n_plus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    n_times(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), nhat(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    ahat1(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), ahat2(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    H(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
+        real(dp) :: sigma_plus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), sigma_minus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    sigma_times(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), sigma3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    sigma2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), n_plus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    n_times(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), nhat(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    ahat1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), ahat2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    H(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
 
         ! Matter/Fluid Variables
-        real(dp) :: T_00(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_01(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_02(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_03(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), & ! Stress-Energy components with both indices up!
-                    T_11(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_12(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_13(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_22(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    T_23(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_33(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz) 
-        real(dp) :: rho(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), nu1(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    nu2(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), nu3(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    nu_norm(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), Gamma2(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), pressure(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), K, n
+        real(dp) :: T_00(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_01(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_02(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_03(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), & ! Stress-Energy components with both indices up!
+                    T_11(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_12(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_13(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_22(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    T_23(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_33(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz) 
+        real(dp) :: rho(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), nu1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    nu2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), nu3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    nu_norm(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Gamma2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), pressure(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), K, n
 
 
         ! Stress-Energy Tensor Components (Indices Down!)
-        real(dp) :: T_00_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_01_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_02_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz),&
-                    T_03_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_11_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_12_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz),&
-                    T_13_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_22_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_23_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz),&
-                    T_33_down(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
+        real(dp) :: T_00_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_01_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_02_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz),&
+                    T_03_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_11_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_12_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz),&
+                    T_13_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_22_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_23_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz),&
+                    T_33_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
 
 
         ! Gauge Variables
-        real(dp) :: alpha(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    Omega3(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    udot1(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    udot2(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
+        real(dp) :: alpha(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    Omega3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    udot1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    udot2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    alpha0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    kappa
 
         ! Define parameters for frequently used square roots etc.
         real(dp), parameter :: Sqrt3 = sqrt(3.0_dp), TwoSqrt3 = 2.0_dp*sqrt(3.0_dp)
+        real(dp) :: dx, dy
+        integer :: Nx, Ny, Ngz
         
+        dx = cgrid%dx
+        dy = cgrid%dy
+        Nx = cgrid%Nx
+        Ny = cgrid%Ny
+        Ngz = cgrid%Ngz
+
+
         ! Assign solution variables
         e11 = u(:,:,1)
         e12 = u(:,:,2)
@@ -796,6 +868,7 @@ module einstein_euler_mod
                         - 3.0_dp/2.0_dp*(ahat1**2 + ahat2**2) - 0.5_dp*(nhat**2 + n_times**2 + n_plus**2) &
                         - 1.0_dp/3.0_dp*T_00_down - 1.0_dp/6.0_dp*(T_11_down + T_22_down + T_33_down)
 
+
         sources(:,:,16) = -nhat*(sigma_plus + Sqrt3*sigma_minus + H) - n_times*(Omega3 - Sqrt3*sigma3) + 1.0_dp/TwoSqrt3*udot1*(Omega3 + Sqrt3*sigma3) &
                         + 1.0_dp/TwoSqrt3*udot2*(-3.0_dp*sigma_plus + Sqrt3*sigma_minus)
 
@@ -860,19 +933,84 @@ module einstein_euler_mod
 
         ! sources(:,:,25) = 0.0_dp
 
+        ! Generalised harmonic slicing, \box t = f with zero shift and f = kappa(t)*(alpha-alpha_{0})/alpha^{3} for some  alpha0 >0, kappa(t) <0
+        ! alpha0 = 1.0_dp
+        ! kappa = -2.0_dp
+        ! sources(:,:,23) = 3.0_dp*H*alpha + alpha**(-1)*kappa*(alpha-alpha0)
+
+        ! sources(:,:,24) = (3.0_dp*alpha**(-3)*alpha0-2.0_dp*kappa*alpha**(-2))*udot1 + 2.0_dp*udot1*(H + alpha*(-2)*kappa*(alpha-alpha0)) + 2.0_dp*sigma_plus*udot1 - (Sqrt3*sigma3 + Omega3)*udot2 &
+        !                 + 9.0_dp/2.0_dp*(Sqrt3*sigma_plus*ahat1 - 3.0_dp/2.0_dp*sigma3*ahat2 + n_times*sigma_minus &
+        !                 + 0.5_dp*nhat*sigma3 + n_plus*sigma_times - 1.0_dp/6.0_dp*T_01_down)
+
+        ! sources(:,:,25) = (3.0_dp*alpha**(-3)*alpha0-2.0_dp*kappa*alpha**(-2))*udot2 + 2.0_dp*udot2*(H + alpha*(-2)*kappa*(alpha-alpha0)) - (sigma_plus + Sqrt3*sigma_minus)*udot2 &
+        !                 - (Sqrt3*sigma3 -Omega3)*udot1 + 9.0_dp/2.0_dp*(-3.0_dp/2.0_dp*sigma3*ahat1 &
+        !                 - Sqrt3/2.0_dp*ahat2*(sigma_plus + Sqrt3*sigma_minus) + 1.0_dp/(TwoSqrt3)*nhat*(3.0_dp*sigma_plus - Sqrt3*sigma_minus) &
+        !                 - 0.5_dp*n_times*sigma3 - n_plus*sigma2 - 1.0_dp/6.0_dp*T_02_down)
+
+
+        ! alpha0 = 1.0_dp
+        ! kappa = -2.0_dp
+        ! sources(:,:,23) = alpha**(-1)*kappa*(alpha-alpha0)
+
+        ! sources(:,:,24) = (3.0_dp*alpha**(-3)*alpha0-2.0_dp*kappa*alpha**(-2))*udot1 + 2.0_dp*udot1*(H + alpha*(-2)*kappa*(alpha-alpha0)) + 2.0_dp*sigma_plus*udot1 - (Sqrt3*sigma3 + Omega3)*udot2 &
+        !                 + 9.0_dp/2.0_dp*(Sqrt3*sigma_plus*ahat1 - 3.0_dp/2.0_dp*sigma3*ahat2 + n_times*sigma_minus &
+        !                 + 0.5_dp*nhat*sigma3 + n_plus*sigma_times - 1.0_dp/6.0_dp*T_01_down)
+
+        ! sources(:,:,25) = (3.0_dp*alpha**(-3)*alpha0-2.0_dp*kappa*alpha**(-2))*udot2 + 2.0_dp*udot2*(H + alpha*(-2)*kappa*(alpha-alpha0)) - (sigma_plus + Sqrt3*sigma_minus)*udot2 &
+        !                 - (Sqrt3*sigma3 -Omega3)*udot1 + 9.0_dp/2.0_dp*(-3.0_dp/2.0_dp*sigma3*ahat1 &
+        !                 - Sqrt3/2.0_dp*ahat2*(sigma_plus + Sqrt3*sigma_minus) + 1.0_dp/(TwoSqrt3)*nhat*(3.0_dp*sigma_plus - Sqrt3*sigma_minus) &
+        !                 - 0.5_dp*n_times*sigma3 - n_plus*sigma2 - 1.0_dp/6.0_dp*T_02_down)
+
 
         ! Bona-Maso type slicing with zero shift and f(\alpha) = e^{-\alpha}
-        sources(:,:,23) = 3.0_dp*H*alpha*exp(-alpha)
+        ! sources(:,:,23) = 3.0_dp*H*alpha*exp(-alpha)
 
-        sources(:,:,24) = -3.0_dp*H*exp(-alpha)*alpha*udot1 + H*udot1*(3.0_dp*exp(-alpha)-1.0_dp) + 2.0_dp*sigma_plus*udot1 &
-                        - (Sqrt3*sigma3 + Omega3)*udot2 + 9.0_dp/2.0_dp*exp(-alpha)*(Sqrt3*sigma_plus*ahat1 - 3.0_dp/2.0_dp*sigma3*ahat2 + n_times*sigma_minus &
+        ! sources(:,:,24) = -3.0_dp*H*exp(-alpha)*alpha*udot1 + H*udot1*(3.0_dp*exp(-alpha)-1.0_dp) + 2.0_dp*sigma_plus*udot1 &
+        !                 - (Sqrt3*sigma3 + Omega3)*udot2 + 9.0_dp/2.0_dp*exp(-alpha)*(Sqrt3*sigma_plus*ahat1 - 3.0_dp/2.0_dp*sigma3*ahat2 + n_times*sigma_minus &
+        !                 + 0.5_dp*nhat*sigma3 + n_plus*sigma_times - 1.0_dp/6.0_dp*T_01_down)
+
+        ! sources(:,:,25) = -3.0_dp*H*exp(-alpha)*alpha*udot2 + H*udot2*(3.0_dp*exp(-alpha)-1.0_dp) - (sigma_plus + Sqrt3*sigma_minus)*udot2 &
+        !                 - (Sqrt3*sigma3 -Omega3)*udot1 + 9.0_dp/2.0_dp*exp(-alpha)*(-3.0_dp/2.0_dp*sigma3*ahat1 &
+        !                 - Sqrt3/2.0_dp*ahat2*(sigma_plus + Sqrt3*sigma_minus) + 1.0_dp/(TwoSqrt3)*nhat*(3.0_dp*sigma_plus - Sqrt3*sigma_minus) &
+        !                 - 0.5_dp*n_times*sigma3 - n_plus*sigma2 - 1.0_dp/6.0_dp*T_02_down)
+
+
+        ! Bona-Maso type slicing with zero shift and f(\alpha) = e^{-\alpha}/(\alpha)
+        sources(:,:,23) = 3.0_dp*H*exp(-alpha)
+
+        sources(:,:,24) = -3.0_dp*H*exp(-alpha)*(alpha**(-1) + 1.0_dp)*udot1 + H*udot1*(3.0_dp*exp(-alpha)*alpha**(-1) - 1.0_dp) + 2.0_dp*sigma_plus*udot1 &
+                        - (Sqrt3*sigma3 + Omega3)*udot2 + 9.0_dp/2.0_dp*exp(-alpha)*alpha**(-1)*(Sqrt3*sigma_plus*ahat1 - 3.0_dp/2.0_dp*sigma3*ahat2 + n_times*sigma_minus &
                         + 0.5_dp*nhat*sigma3 + n_plus*sigma_times - 1.0_dp/6.0_dp*T_01_down)
 
-        sources(:,:,25) = -3.0_dp*H*exp(-alpha)*alpha*udot2 + H*udot2*(3.0_dp*exp(-alpha)-1.0_dp) - (sigma_plus + Sqrt3*sigma_minus)*udot2 &
-                        - (Sqrt3*sigma3 -Omega3)*udot1 + 9.0_dp/2.0_dp*exp(-alpha)*(-3.0_dp/2.0_dp*sigma3*ahat1 &
+        sources(:,:,25) = -3.0_dp*H*exp(-alpha)*(alpha**(-1) + 1.0_dp)*udot2 + H*udot2*(3.0_dp*exp(-alpha)*alpha**(-1) - 1.0_dp) - (sigma_plus + Sqrt3*sigma_minus)*udot2 &
+                        - (Sqrt3*sigma3 -Omega3)*udot1 + 9.0_dp/2.0_dp*exp(-alpha)*alpha**(-1)*(-3.0_dp/2.0_dp*sigma3*ahat1 &
                         - Sqrt3/2.0_dp*ahat2*(sigma_plus + Sqrt3*sigma_minus) + 1.0_dp/(TwoSqrt3)*nhat*(3.0_dp*sigma_plus - Sqrt3*sigma_minus) &
                         - 0.5_dp*n_times*sigma3 - n_plus*sigma2 - 1.0_dp/6.0_dp*T_02_down)
 
+        contains 
+
+        !--------- Frame Derivative Functions ------------------!
+        function e1(f) result(df)
+            real(dp), intent(in) :: f(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+            real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                         df(1:Nx, 1:Ny)
+
+            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
+            df2 = FD_C4_fun(dy,Nx,Ngz,2,f)
+
+            df = e11(1:Nx,1:Ny)*df1(1:Nx,1:Ny) + e12(1:Nx,1:Ny)*df2(1:Nx,1:Ny)
+        end function e1
+
+        function e2(f) result(df)
+            real(dp), intent(in) :: f(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+            real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                         df(1:Nx, 1:Ny)
+
+            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
+            df2 = FD_C4_fun(dy,Nx,Ngz,2,f)
+
+            df = e21(1:Nx,1:Ny)*df1(1:Nx,1:Ny) + e22(1:Nx,1:Ny)*df2(1:Nx,1:Ny)
+        end function e2
         
 
 
@@ -907,9 +1045,9 @@ module einstein_euler_mod
                     H(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
 
         ! Fluid Variables
-        real(dp) :: T_00(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_01(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_02(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_03(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), & ! Stress-Energy components with both indices up!
-                    T_11(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_12(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_13(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_22(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
-                    T_23(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), T_33(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz) 
+        real(dp) :: T_00(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_01(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_02(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_03(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), & ! Stress-Energy components with both indices up!
+                    T_11(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_12(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_13(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_22(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    T_23(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_33(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz) 
         real(dp) :: cons_fluid(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4), prims(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4)
         real(dp) ::  K, n
         real(dp) :: rho(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), nu1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
@@ -956,7 +1094,7 @@ module einstein_euler_mod
 
 
         ! Auxiliary Variables
-        integer :: Nvar !, Nx, Ny, Ngz, i, j
+        integer :: Nvar, Nx, Ny, Ngz
         real(dp) :: dx, dy
         real(dp) :: char_speed_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
         real(dp) :: char_speed_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
@@ -968,13 +1106,11 @@ module einstein_euler_mod
         ! Define parameters for frequently used square roots etc.
         real(dp), parameter :: Sqrt3 = sqrt(3.0_dp), TwoSqrt3 = 2.0_dp*sqrt(3.0_dp)
 
-
-
+        dx = cgrid%dx
+        dy = cgrid%dy
         Ngz = cgrid%Ngz
         Nx = cgrid%Nx
-        dx = cgrid%dx
         Ny = cgrid%Ny
-        dy = cgrid%dy
         Nvar = this%Nvar
         
         ! Initialise time derivative
@@ -1033,10 +1169,10 @@ module einstein_euler_mod
         call linear_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
         ! call WENO5_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
 
-        call primitive_to_conserved(this,prims_plus_x,cons_plus_x)
-        call primitive_to_conserved(this,prims_minus_x,cons_minus_x)
-        call primitive_to_conserved(this,prims_plus_y,cons_plus_y)
-        call primitive_to_conserved(this,prims_minus_y,cons_minus_y)
+        ! call primitive_to_conserved(this,prims_plus_x,cons_plus_x)
+        ! call primitive_to_conserved(this,prims_minus_x,cons_minus_x)
+        ! call primitive_to_conserved(this,prims_plus_y,cons_plus_y)
+        ! call primitive_to_conserved(this,prims_minus_y,cons_minus_y)
 
         !#-------------------------------------------------------
         !# Reconstruct Gravitational Variables for Fluid Fluxes
@@ -1081,28 +1217,28 @@ module einstein_euler_mod
         !# Compute characteristic speeds
         !#---------------------------------------
 
-        call compute_characteristic_speeds_x1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,char_speed_x)
+        call compute_characteristic_speeds_x1(this,cgrid,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,char_speed_x)
 
-        call compute_characteristic_speeds_x2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,char_speed_y)
+        call compute_characteristic_speeds_x2(this,cgrid,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,char_speed_y)
 
         !#---------------------------------------
         !# Compute Source Terms
         !#---------------------------------------
 
-        call compute_sources(this,t,u,prims,sources)
+        call compute_sources(this,t,cgrid,u,prims,sources)
 
 
         !#---------------------------------------
         !# Compute Fluid Fluxes
         !#---------------------------------------
 
-        call compute_fluid_flux_F1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
+        ! call compute_fluid_flux_F1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
 
-        call compute_fluid_flux_F2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
+        ! call compute_fluid_flux_F2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
 
         
-        call local_lax_friedrichs(cgrid,4,flux_F1_plus,flux_F1_minus,cons_plus_x,cons_minus_x,char_speed_x,flux_F1)
-        call local_lax_friedrichs(cgrid,4,flux_F2_plus,flux_F2_minus,cons_plus_y,cons_minus_y,char_speed_y,flux_F2)
+        ! call local_lax_friedrichs(cgrid,4,flux_F1_plus,flux_F1_minus,cons_plus_x,cons_minus_x,char_speed_x,flux_F1)
+        ! call local_lax_friedrichs(cgrid,4,flux_F2_plus,flux_F2_minus,cons_plus_y,cons_minus_y,char_speed_y,flux_F2)
         
 
         !#---------------------------------------
@@ -1165,6 +1301,10 @@ module einstein_euler_mod
         dudt(1:Nx,1:Ny,15) = alpha(1:Nx,1:Ny)*(1.0_dp/Sqrt3*e1(ahat1) + 1.0_dp/Sqrt3*e2(ahat2) + 1.0_dp/3.0_dp*e1(udot1) + 1.0_dp/3.0_dp*e2(udot2) &
                             + sources(1:Nx,1:Ny,15))
 
+        ! H (without Hamiltonian constraint added)
+        ! dudt(1:Nx,1:Ny,15) = (1.0_dp/3.0_dp*e1(e1(H)) + 1.0_dp/3.0_dp*e2(e2(H)) &
+        !                     + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,15))
+
         ! nhat
         dudt(1:Nx,1:Ny,16) = alpha(1:Nx,1:Ny)*(1.0_dp/TwoSqrt3*e1(Omega3) - 0.5_dp*e1(sigma3) - Sqrt3/2.0_dp*e2(sigma_plus) + 0.5_dp*e2(sigma_minus) &
                              + sources(1:Nx,1:Ny,16))
@@ -1179,34 +1319,34 @@ module einstein_euler_mod
         !---------------- Fluid Variables -----------------------!
 
         ! T^{00}
-        dudt(1:Nx,1:Ny,19) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,1) - flux_F2(1:Nx,0:Ny-1,1)) &
-                            + alpha(1:Nx,1:Ny)*(T_01(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_02(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,19))
+        ! dudt(1:Nx,1:Ny,19) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,1) - flux_F2(1:Nx,0:Ny-1,1)) &
+        !                     + alpha(1:Nx,1:Ny)*(T_01(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_02(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,19))
 
-        ! T^{01}
-        dudt(1:Nx,1:Ny,20) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,2) - flux_F1(0:Nx-1,1:Ny,2)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,2) - flux_F2(1:Nx,0:Ny-1,2)) &
-                            + alpha(1:Nx,1:Ny)*(T_11(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_12(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,20))
+        ! ! T^{01}
+        ! dudt(1:Nx,1:Ny,20) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,2) - flux_F1(0:Nx-1,1:Ny,2)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,2) - flux_F2(1:Nx,0:Ny-1,2)) &
+        !                     + alpha(1:Nx,1:Ny)*(T_11(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_12(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,20))
 
-        ! T^{02}
-        dudt(1:Nx,1:Ny,21) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,3) - flux_F1(0:Nx-1,1:Ny,3)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,3) - flux_F2(1:Nx,0:Ny-1,3)) &
-                            + alpha(1:Nx,1:Ny)*(T_12(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_22(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,21))
+        ! ! T^{02}
+        ! dudt(1:Nx,1:Ny,21) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,3) - flux_F1(0:Nx-1,1:Ny,3)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,3) - flux_F2(1:Nx,0:Ny-1,3)) &
+        !                     + alpha(1:Nx,1:Ny)*(T_12(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_22(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,21))
 
-        ! T^{03}
-        dudt(1:Nx,1:Ny,22) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,4) - flux_F1(0:Nx-1,1:Ny,4)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,4) - flux_F2(1:Nx,0:Ny-1,4)) &
-                            + alpha(1:Nx,1:Ny)*(T_13(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_23(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,22))
+        ! ! T^{03}
+        ! dudt(1:Nx,1:Ny,22) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,4) - flux_F1(0:Nx-1,1:Ny,4)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,4) - flux_F2(1:Nx,0:Ny-1,4)) &
+        !                     + alpha(1:Nx,1:Ny)*(T_13(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_23(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,22))
 
 
 
         ! T^{00}
-        ! dudt(1:Nx,1:Ny,19) = alpha(1:Nx,1:Ny)*(e11(1:Nx,1:Ny)*Dx1(T_01) + e12(1:Nx,1:Ny)*Dx2(T_01) + e21(1:Nx,1:Ny)*Dx1(T_02) + e22(1:Nx,1:Ny)*Dx2(T_02)  + sources(1:Nx,1:Ny,19))
+        dudt(1:Nx,1:Ny,19) = alpha(1:Nx,1:Ny)*(-e1(T_01) - e2(T_02) + sources(1:Nx,1:Ny,19))
 
-        ! ! T^{01}
-        ! dudt(1:Nx,1:Ny,20) =  alpha(1:Nx,1:Ny)*(e11(1:Nx,1:Ny)*Dx1(T_11) + e12(1:Nx,1:Ny)*Dx2(T_11) + e21(1:Nx,1:Ny)*Dx1(T_12) + e22(1:Nx,1:Ny)*Dx2(T_12)   + sources(1:Nx,1:Ny,20))
+        ! T^{01}
+        dudt(1:Nx,1:Ny,20) = alpha(1:Nx,1:Ny)*(-e1(T_11) - e2(T_12) + sources(1:Nx,1:Ny,20))
 
-        ! ! T^{02}
-        ! dudt(1:Nx,1:Ny,21) = alpha(1:Nx,1:Ny)*(e11(1:Nx,1:Ny)*Dx1(T_12) + e12(1:Nx,1:Ny)*Dx2(T_12) + e21(1:Nx,1:Ny)*Dx1(T_22) + e22(1:Nx,1:Ny)*Dx2(T_22)   + sources(1:Nx,1:Ny,21))
+        ! T^{02}
+        dudt(1:Nx,1:Ny,21) = alpha(1:Nx,1:Ny)*(-e1(T_12) - e2(T_22) + sources(1:Nx,1:Ny,21))
 
-        ! ! T^{03}
-        ! dudt(1:Nx,1:Ny,22) = alpha(1:Nx,1:Ny)*(e11(1:Nx,1:Ny)*Dx1(T_13) + e12(1:Nx,1:Ny)*Dx2(T_13) + e21(1:Nx,1:Ny)*Dx1(T_23) + e22(1:Nx,1:Ny)*Dx2(T_23)   + sources(1:Nx,1:Ny,22))
+        ! T^{03}
+        dudt(1:Nx,1:Ny,22) = alpha(1:Nx,1:Ny)*(-e1(T_13) - e2(T_23) + sources(1:Nx,1:Ny,22))
 
 
         ! --------- Vacuum Test ---------
@@ -1214,7 +1354,6 @@ module einstein_euler_mod
         ! dudt(1:Nx,1:Ny,20) = 0.0_dp
         ! dudt(1:Nx,1:Ny,21) = 0.0_dp
         ! dudt(1:Nx,1:Ny,22) = 0.0_dp
-
 
 
         !-------------------- Gauge Variables -----------------!
@@ -1226,21 +1365,33 @@ module einstein_euler_mod
 
         ! dudt(1:Nx,1:Ny,25) = 0.0_dp
 
-        ! Harmonic Slicing (f=0)
+        ! HGeneralised armonic Slicing 
         ! dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
 
-        ! dudt(1:Nx,1:Ny,24) = alpha(1:Nx,1:Ny)*(3.0_dp*e1(H) + sources(1:Nx,1:Ny,24))
+        ! dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
+        !                     + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
 
-        ! dudt(1:Nx,1:Ny,25) = alpha(1:Nx,1:Ny)*(3.0_dp*e2(H) + sources(1:Nx,1:Ny,25))
+        ! dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
+        !                     + 1.0_dp/TwoSqrt3*e2(sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
 
 
         ! Bona-Maso Type Slicing w/ f(alpha) = e^{-\alpha}
+        ! dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
+
+        ! dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*exp(-alpha)*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
+        !                     + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
+
+        ! dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*exp(-alpha)*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
+        !                     + 1.0_dp/TwoSqrt3*e2(sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
+
+
+        ! Bona-Maso Type Slicing w/ f(alpha) = e^{-\alpha}/alpha
         dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
 
-        dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*exp(-alpha)*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
+        dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*exp(-alpha)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
                             + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
 
-        dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*exp(-alpha)*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
+        dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*exp(-alpha)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
                             + 1.0_dp/TwoSqrt3*e2(sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
 
 
@@ -1252,8 +1403,8 @@ module einstein_euler_mod
 
         !--------- Coordinate Derivative Functions ---------------!
         function Dx1(f) result(df)
-            real(dp), intent(in) :: f(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz)
-            real(dp) :: df1(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz), df(1:Nx, 1:Ny)
+            real(dp), intent(in) :: f(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+            real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df(1:Nx, 1:Ny)
 
             df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
 
@@ -1261,8 +1412,8 @@ module einstein_euler_mod
         end function Dx1
 
         function Dx2(f) result(df)
-            real(dp), intent(in) :: f(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz)
-            real(dp) :: df1(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz), &
+            real(dp), intent(in) :: f(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+            real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
             df1 = FD_C4_fun(dx,Nx,Ngz,2,f)
@@ -1272,8 +1423,8 @@ module einstein_euler_mod
 
         !--------- Frame Derivative Functions ------------------!
         function e1(f) result(df)
-            real(dp), intent(in) :: f(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz)
-            real(dp) :: df1(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz), df2(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz), &
+            real(dp), intent(in) :: f(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+            real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
             df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
@@ -1283,8 +1434,8 @@ module einstein_euler_mod
         end function e1
 
         function e2(f) result(df)
-            real(dp), intent(in) :: f(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz)
-            real(dp) :: df1(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz), df2(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz), &
+            real(dp), intent(in) :: f(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+            real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
             df1 = FD_C4_fun(dx,Nx,Ngz,1,f)

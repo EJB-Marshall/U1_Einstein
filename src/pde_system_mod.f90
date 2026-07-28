@@ -37,10 +37,11 @@ module pde_system_mod
     ! Interfaces for PDE functions
     abstract interface 
 
-    subroutine system_init_interface(this)
-        import pde_system
+    subroutine system_init_interface(this,cgrid)
+        import pde_system, grid
         implicit none
         class(pde_system), intent(inout) ::  this
+        type(grid), intent(in) :: cgrid
     
     end subroutine system_init_interface
 

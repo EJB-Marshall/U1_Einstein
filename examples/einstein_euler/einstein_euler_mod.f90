@@ -31,9 +31,10 @@ module einstein_euler_mod
     !# Initialise System
     !########################################################
 
-    subroutine einstein_euler_init(this)
+    subroutine einstein_euler_init(this,cgrid)
         implicit none
         class(einstein_euler), intent(inout) :: this
+        type(grid), intent(in) :: cgrid
         ! integer :: i
         ! real(dp) :: dx
 

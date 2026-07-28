@@ -14,7 +14,7 @@ module einstein_euler_initial_data_mod
         integer :: i, j, iter, iter_max, inner_iter, i_in, j_in
         real(dp), parameter :: pi = acos(-1.0_dp)
         real(dp) :: psi(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), psi0(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz) ! Conformal Factor
-        real(dp) :: f(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), S1(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), S2(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz) 
+        real(dp) :: f(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), S1(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), S2(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), S1_1(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), S1_2(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz) 
         real(dp), allocatable :: e11(:,:), e12(:,:), e13(:,:), e21(:,:), e22(:,:), e23(:,:), e33(:,:)
         real(dp), allocatable :: sigma_plus(:,:), sigma_minus(:,:), sigma_times(:,:), sigma2(:,:), sigma3(:,:)
         real(dp), allocatable :: ahat1(:,:), ahat2(:,:), H(:,:), nhat(:,:), n_plus(:,:), n_times(:,:)
@@ -44,7 +44,7 @@ module einstein_euler_initial_data_mod
         
         ! Perturbation Parameters
         a = 1.0_dp
-        eps = 1e-2_dp
+        eps = 1e-4_dp
         ! eps = aux3 ! Used for parameter search runs
         print *, "eps = ", eps
         a1 = a
@@ -59,15 +59,14 @@ module einstein_euler_initial_data_mod
         
         ! Set initial values for n, sigma, H, zeta, nu^{A}
 
-        !------------------- Initial Data for Turbulence and Norm Inflation tests -----------------------
+        !------------------- Initial Data for Spatially Homogeneous Perturbations -----------------------
         H = a1
-        ! rho = 1.5_dp + 1.2_dp*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
-        rho = 1.0_dp + 0.75_dp*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
-        ! rho = a1 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
+        ! rho = 3.0_dp*a1**2 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
+        rho = 3.0_dp*H**2 + eps*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
         T_00 = rho
-        Z_plus = a3
-        Z_minus = a4 + b2*sin(patches%cgrid%coordinates_x)
-        Z_2 = a5 + b3*sin(patches%cgrid%coordinates_y)
+        Z_plus = b1
+        Z_minus = b2 + b2*sin(patches%cgrid%coordinates_x)
+        Z_2 = b3 + b3*sin(patches%cgrid%coordinates_y)
         sigma_plus = 0.0_dp
         sigma_minus = 0.0_dp
         sigma_times = 0.0_dp
@@ -111,9 +110,16 @@ module einstein_euler_initial_data_mod
         iter_max = 10000
         iter = 0
         inner_iter = 0
-        omega = 1.5_dp ! Parameter for successive-over-relaxation
-        S1 = -(0.25_dp*(T_00) - 3.0_dp/4.0_dp*H**2) 
-        S2 = -(3.0_dp/4.0_dp*(Z_plus**2 + Z_minus**2 + Z_2**2))
+        omega = 1.0_dp ! Parameter for successive-over-relaxation
+
+        ! Source Terms
+        ! S1 = -(0.25_dp*(T_00) - 3.0_dp/4.0_dp*H**2) 
+        ! S2 = -(3.0_dp/4.0_dp*(Z_plus**2 + Z_minus**2 + Z_2**2))
+
+        ! Source Term with Conformally Re-scaled T_00 = psi^(-6)\tilde{T}_{00}
+        S1_1 = 3.0_dp/4.0_dp*H**2
+        S1_2 = -0.25_dp*(T_00)
+        S2 = -3.0_dp/4.0_dp*(Z_plus**2 + Z_minus**2 + Z_2**2)
 
         !--------------------------------------------------------
         ! SOR CODE CURRENTLY ASSUMES SQUARE GRID (i.e. dx=dy)!
@@ -122,7 +128,11 @@ module einstein_euler_initial_data_mod
         do while (iter < iter_max)
             iter = iter + 1
             psi0 = psi
-            f = psi0**(5)*S1 + psi0**(-7)*S2 ! Source Term
+            ! f = psi0**(5)*S1 + psi0**(-7)*S2 ! Source Term without rescaled T_00
+
+            f = psi0**(5)*S1_1 + psi0**(-1)*S1_2 + psi0**(-7)*S2 ! Source Term *with* conformally rescaled T_00
+
+            
 
             !---------------- Newton Iteration --------------
             do j = 1,Ny
@@ -132,7 +142,7 @@ module einstein_euler_initial_data_mod
                     ! lap_psi = (psi0(i+1,j) + psi0(i-1,j) - 2.0_dp*psi0(i,j))/dx**2 &
                     !         + (psi0(i,j+1) + psi0(i,j-1) - 2.0_dp*psi0(i,j))/dy**2
 
-                    ! 4th Order FD Laplacian
+                    ! ! 4th Order FD Laplacian
                     lap_psi = (-psi0(i-2,j) + 16.0_dp*psi0(i-1,j) - 30.0_dp*psi0(i,j) + 16.0_dp*psi0(i+1,j) -psi0(i+2,j))/(12.0_dp*dx**2) &
                             + (-psi0(i,j-2) + 16.0_dp*psi0(i,j-1) - 30.0_dp*psi0(i,j) + 16.0_dp*psi0(i,j+1) -psi0(i,j+2))/(12.0_dp*dy**2)
 
@@ -149,14 +159,18 @@ module einstein_euler_initial_data_mod
                     do i_in = 1, Nx
 
                         !----------- 2nd Order FD SOR Update -----------------
-                        ! denom = -4.0_dp - dx**2*5*psi0(i_in,j_in) **4*S1(i_in,j_in) + dx**2*7.0_dp*psi0(i_in,j_in)**(-8)*S2(i_in,j_in) 
+                        ! denom = -4.0_dp - dx**2*5*psi0(i_in,j_in)**(4)*S1(i_in,j_in) + dx**2*7.0_dp*psi0(i_in,j_in)**(-8)*S2(i_in,j_in) ! Linearised w/ non-rescaled T00
+
+                        ! denom = -4.0_dp - dx**2*5*psi0(i_in,j_in)**(4)*S1_1(i_in,j_in) + dx**2*psi0(i_in,j_in)**(-2)*S1_2(i_in,j_in) + dx**2*7.0_dp*psi0(i_in,j_in)**(-8)*S2(i_in,j_in) ! Linearised w/ Rescaled T00
 
                         ! dpsi(i_in,j_in) = (1.0_dp - omega)*dpsi(i_in,j_in) + omega*( res(i_in,j_in)*dx**2 - (dpsi(i_in+1,j_in) + dpsi(i_in-1,j_in) &
                         !                 + dpsi(i_in,j_in+1) + dpsi(i_in,j_in-1)) )/ denom
 
 
                         !----------- 4th Order FD SOR Update -----------------
-                        denom = -5.0_dp - dx**2*5*psi0(i_in,j_in) **4*S1(i_in,j_in) + dx**2*7.0_dp*psi0(i_in,j_in)**(-8)*S2(i_in,j_in) 
+                        ! denom = -5.0_dp - dx**2*5*psi0(i_in,j_in)**(4)*S1(i_in,j_in) + dx**2*7.0_dp*psi0(i_in,j_in)**(-8)*S2(i_in,j_in) ! Linearised w/ non-rescaled T00
+
+                        denom = -5.0_dp - dx**(2)*5*psi0(i_in,j_in)**(4)*S1_1(i_in,j_in) + dx**(2)*psi0(i_in,j_in)**(-2)*S1_2(i_in,j_in) + dx**(2)*7.0_dp*psi0(i_in,j_in)**(-8)*S2(i_in,j_in) ! Linearised w/ Rescaled T00
 
                         dpsi(i_in,j_in) = (1.0_dp - omega)*dpsi(i_in,j_in) + omega*( res(i_in,j_in)*dx**2 - (1.0_dp/12.0_dp)*(-dpsi(i_in-2,j_in) &
                                         + 16.0_dp*dpsi(i_in-1,j_in) + 16.0_dp*dpsi(i_in+1,j_in) -dpsi(i_in+2,j_in)  -dpsi(i_in,j_in-2) + 16.0_dp*dpsi(i_in,j_in-1) &
@@ -174,22 +188,24 @@ module einstein_euler_initial_data_mod
                 do j_in = 1, Ny
                     do i_in = 1, Nx
 
-                        ! 2nd Order FD Laplacian
+                        ! ! 2nd Order FD Laplacian
                         ! lap_dpsi = (dpsi(i_in+1,j_in)+dpsi(i_in-1,j_in)-2.0_dp*dpsi(i_in,j_in))/dx**2 &
                         !                 + (dpsi(i_in,j_in+1)+dpsi(i_in,j_in-1)-2.0_dp*dpsi(i_in,j_in))/dy**2
                         
-                        ! 4th Order FD Laplacian
+                        ! ! 4th Order FD Laplacian
                         lap_dpsi = (-dpsi(i_in-2,j_in) + 16.0_dp*dpsi(i_in-1,j_in) - 30.0_dp*dpsi(i_in,j_in) + 16.0_dp*dpsi(i_in+1,j_in) -dpsi(i_in+2,j_in))/(12.0_dp*dx**2) &
                             + (-dpsi(i_in,j_in-2) + 16.0_dp*dpsi(i_in,j_in-1) - 30.0_dp*dpsi(i_in,j_in) + 16.0_dp*dpsi(i_in,j_in+1) -dpsi(i_in,j_in+2))/(12.0_dp*dy**2)
 
-                        Jdpsi = lap_dpsi - 5.0_dp*S1(i_in,j_in)*psi0(i_in,j_in)**4*dpsi(i_in,j_in) + 7.0_dp*S2(i_in,j_in)*psi0(i_in,j_in)**(-8)*dpsi(i_in,j_in)
+                        ! Jdpsi = lap_dpsi - 5.0_dp*S1(i_in,j_in)*psi0(i_in,j_in)**4*dpsi(i_in,j_in) + 7.0_dp*S2(i_in,j_in)*psi0(i_in,j_in)**(-8)*dpsi(i_in,j_in) ! T_00 *NOT* rescaled
+
+                        Jdpsi = lap_dpsi - 5.0_dp*S1_1(i_in,j_in)*psi0(i_in,j_in)**4*dpsi(i_in,j_in) + psi0(i_in,j_in)**(-2)*S1_2(i_in,j_in)*dpsi(i_in,j_in)  + 7.0_dp*S2(i_in,j_in)*psi0(i_in,j_in)**(-8)*dpsi(i_in,j_in) ! T00  *conformally rescaled*!
 
                         inner_res(i_in,j_in) = Jdpsi - res(i_in,j_in)
 
                     end do
                 end do
 
-                 if (maxval(abs(inner_res)) < 1e-8_dp) then
+                 if (maxval(abs(inner_res)) < 1e-10_dp) then
                     ! print *, maxval(abs(inner_res))
                     exit
                 end if
@@ -207,6 +223,7 @@ module einstein_euler_initial_data_mod
             psi(:,1-Ngz:0) = psi(:,Ny-Ngz+1:Ny)
             
             ! Check if max iterations reached
+            print *, maxval(abs(res))
             if (maxval(abs(res)) < tol) then
                 print *, "Initial Data converged in ", iter, " iterations"
                 exit
@@ -228,7 +245,6 @@ module einstein_euler_initial_data_mod
         print *, maxval(abs(-2.0_dp*e11*FD_C4_fun(dx,Nx,Ngz,1,sigma_plus) + sqrt(3.0_dp)*e22*FD_C4_fun(dx,Nx,Ngz,2,sigma3) - 2.0_dp*e11*FD_C4_fun(dx,Nx,Ngz,1,H) &
                 + 6.0_dp*sqrt(3.0_dp)*sigma_plus*ahat1 - 9.0_dp*sigma3*ahat2 &
                 + 6.0_dp*n_times*sigma_minus + 3.0_dp*nhat*sigma3 + 6.0_dp*n_plus*sigma_times ))
-
 
         ! print *, maxval(abs(-2.0_dp*e11*FD_C4_fun(dx,Nx,Ngz,1,sigma_plus) + sqrt(3.0_dp)*e22*FD_C4_fun(dx,Nx,Ngz,2,sigma3) - 2.0_dp*e11*FD_C4_fun(dx,Nx,Ngz,1,H) &
         !         + 6.0_dp*sqrt(3.0_dp)*sigma_plus*ahat1  ))
@@ -254,6 +270,27 @@ module einstein_euler_initial_data_mod
         ! zeta = 0.0_dp
 
 
+        ! FLRW Dust Exact Solution:
+        ! e11 = 0.0_dp
+        ! e22 = 0.0_dp
+        ! e33 = 0.0_dp
+        ! H = 2.0_dp/3.0_dp
+        ! sigma_plus = 0.0_dp
+        ! sigma_minus = 0.0_dp
+        ! sigma_times = 0.0_dp
+        ! sigma2 = 0.0_dp
+        ! sigma3 = 0.0_dp
+        ! ahat1 = 0.0_dp
+        ! ahat2 = 0.0_dp
+        ! nhat = 0.0_dp
+        ! n_plus = 0.0_dp
+        ! n_times = 0.0_dp
+        ! T_00 = 4.0_dp/3.0_dp
+        ! T_01 = 0.0_dp
+        ! T_02 = 0.0_dp
+        ! T_03 = 0.0_dp
+
+
         ! Kasner Exact Solution:
         ! e11 = 0.0_dp
         ! e22 = 0.0_dp
@@ -275,12 +312,15 @@ module einstein_euler_initial_data_mod
         ! zeta = 0.0_dp
 
         ! Compute Fluid Variable:
+        rho = psi**(-6)*T_00 ! For conformally re-scaled initial matter distribution
+        T_00 = psi**(-6)*T_00
         nu_norm = nu1**2 + nu2**2 + nu3**2
         Gamma2 = 1.0_dp/(1.0_dp - nu_norm)
         pressure = K*rho**((1.0_dp + n)/n)
         T_01 = Gamma2*(rho + pressure)*nu1
         T_02 = Gamma2*(rho + pressure)*nu2
         T_03 = Gamma2*(rho + pressure)*nu3
+
 
         ! Set initial gauge values:
         alpha = 1.0_dp

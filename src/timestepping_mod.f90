@@ -338,8 +338,6 @@ module timestepping_mod
             end do
         end do
 
-        ! call update_ghost_points(patches,y0) ! Update Boundary Conditions
-        ! ! call interp_ghost_points(patches,y0) ! Interpolate new boundary data
 
         
         ! Update current timelevel array
