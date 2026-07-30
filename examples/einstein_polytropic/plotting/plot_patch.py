@@ -66,6 +66,12 @@ alpha = soln[:,22,:,:]
 udot1 = soln[:,23,:,:]
 udot2 = soln[:,24,:,:]
 
+# H value if CMC slicing used:
+tau = np.exp(-3/4*t)
+# tau = 1/(t**2)
+for i in range(np.shape(t)[0]):
+    H[i,:,:] = 1/3*tau[i]
+
 
 #--------------------------------------------
 # Plotting Commands
@@ -444,10 +450,10 @@ for i in range(np.shape(t)[0]):
 kretschmann_scalar_3 = 4*(S_11**2 + S_22**2 + S_33**2 + 2*S_12**2 + 2*S_13**2 + 2*S_23**2) + 1/3*ricci_scalar_3**2 
 
 # E_EW_norm = np.sqrt(E_11**2 + 2*E_12**2 + 2*E_13**2 + E_22**2 + 2*E_23**2 + E_33**2)/H**2
-E_EW_norm = (E_11**2 + 2*E_12**2 + 2*E_13**2 + E_22**2 + 2*E_23**2 + E_33**2)/H**4
-H_EW_norm = (H_11**2 + 2*H_12**2 + 2*H_13**2 + H_22**2 + 2*H_23**2 + H_33**2)/H**4
+E_weyl_norm = (E_11**2 + 2*E_12**2 + 2*E_13**2 + E_22**2 + 2*E_23**2 + E_33**2)/H**4
+H_weyl_norm = (H_11**2 + 2*H_12**2 + 2*H_13**2 + H_22**2 + 2*H_23**2 + H_33**2)/H**4
 
-Weyl_C_scalar = 8*(E_EW_norm - H_EW_norm)
+Weyl_C_scalar = 8*(E_weyl_norm - H_weyl_norm)
 Weyl_P_scalar = 16*(E_11*H_11 + 2*E_12*H_12 + 2*E_13*H_13 + E_22*H_22 + 2*E_23*H_23 + E_33*H_33)/H**4
 
 kretschmann_scalar_3_normalised = kretschmann_scalar_3/(H**4)
@@ -459,24 +465,23 @@ H_max_int = cumulative_trapezoid(H_max,t,initial=0)
 t_var = t
     
 # Compute max over domain
-plt.figure(1)
+# plt.figure(1)
+plt.plot(t_var[:],computeH3norm(nu1,dx),label=r'$\|nu_{1}\|_{\dot{H}^{s}}$')
+plt.plot(t_var[:],computeH3norm(nu2,dx),label=r'$\|nu_{2}\|_{\dot{H}^{s}}$')
+plt.plot(t_var[:],computeH3norm(rho/(3*H**2),dx),label=r'$\|\rho/(3H^{2})\|_{\dot{H}^{s}}$')
 # plt.plot(t[:],np.max(np.abs(H),axis=(1,2))[:],label=r'$\max |H|$')
-# plt.plot(t[:],np.max(np.abs(alpha),axis=(1,2))[:],label=r'$\max |\alpha|$')
 # plt.plot(t[:],np.min(np.abs(alpha),axis=(1,2))[:],'--',label=r'$\min |\alpha|$')
-plt.plot(t_var[:],np.max(np.abs(2*sigma_scalar/(6*H**2)),axis=(1,2))[:],label=r'$\max |\sigma_{AB}\sigma^{AB}/(6H^2)|$')
-plt.plot(t_var[:],np.max(np.abs(H_EW_norm),axis=(1,2))[:],label=r'$\max |\nabla_{A}H|/H^{2}$')
-plt.plot(t_var[:],np.max(np.abs(T_00_EW_norm),axis=(1,2))[:],label=r'$\max |\nabla_{A}T_{00}|/(T_{00}*H)$')
-plt.plot(t_var[:],np.max(np.abs(ricci_scalar_3/(6*H**2)),axis=(1,2))[:],label=r'$\max |{}^{(3)}R/(6H^2)|$')
-plt.plot(t_var[:],np.max(np.abs(T_00/(3*H**2)),axis=(1,2))[:],label=r'$\max |T_{00}/(3H^2)|$')
+# plt.plot(t_var[:],np.max(np.abs(2*sigma_scalar/(6*H**2)),axis=(1,2))[:],label=r'$\max |\sigma_{AB}\sigma^{AB}/(6H^2)|$')
+# plt.plot(t_var[:],np.max(np.abs(H_EW_norm),axis=(1,2))[:],label=r'$\max |\nabla_{A}H|/H^{2}$')
+# plt.plot(t_var[:],np.max(np.abs(T_00_EW_norm),axis=(1,2))[:],label=r'$\max |\nabla_{A}T_{00}|/(T_{00}*H)$')
+# plt.plot(t_var[:],np.max(np.abs(ricci_scalar_3/(6*H**2)),axis=(1,2))[:],label=r'$\max |{}^{(3)}R/(6H^2)|$')
+# plt.plot(t_var[:],np.max(np.abs(T_00/(3*H**2)),axis=(1,2))[:],label=r'$\max |T_{00}/(3H^2)|$')
 # plt.plot(t_var[:],np.min(np.abs(T_00/(3*H**2)),axis=(1,2))[:],label=r'$\min |T_{00}/(3H^2)|$')
-plt.plot(t_var[:],np.max(np.abs(E_EW_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)|$')
-plt.plot(t_var[:],np.max(np.abs(H_EW_norm),axis=(1,2))[:],label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
-plt.plot(t_var[:],np.max(np.abs(Weyl_C_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{C}/H^4|$')
-plt.plot(t_var[:],np.max(np.abs(Weyl_P_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{P}/(H^4)|$')
-# plt.plot(t[:],np.max(np.abs(kretschmann_scalar_3),axis=(1,2))[:],label=r'$\max |{}^{(3)}K|$')
-# plt.plot(t[:],np.max(np.abs(ricci_scalar_3),axis=(1,2))[:],label=r'$\max |{}^{(3)}R|$')
-# plt.plot(t[:],np.max(np.abs(2*sigma_scalar),axis=(1,2))[:],label=r'$\max |\sigma_{AB}\sigma^{AB}|$')
-plt.plot(t_var[:],np.max(np.abs(kretschmann_scalar_3_normalised),axis=(1,2))[:],label=r'$\max |{}^{(3)}K/H^4|$')
+# plt.plot(t_var[:],np.max(np.abs(E_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)|$')
+# plt.plot(t_var[:],np.max(np.abs(H_weyl_norm),axis=(1,2))[:],label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
+# plt.plot(t_var[:],np.max(np.abs(Weyl_C_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{C}/H^4|$')
+# plt.plot(t_var[:],np.max(np.abs(Weyl_P_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{P}/(H^4)|$')
+# plt.plot(t_var[:],np.max(np.abs(kretschmann_scalar_3_normalised),axis=(1,2))[:],label=r'$\max |{}^{(3)}K/H^4|$')
 # plt.plot(t[:],np.max(np.abs(-1 + T_00/(3*H**2) + 2*sigma_scalar/(6*H**2) - ricci_scalar_3/(6*H**2)),axis=(1,2))[:],label=r'$\max |C_{H}|$')
 # plt.plot(t[:],np.max(np.abs(C_H/H**2),axis=(1,2))[:],label=r'$\max |C_{H}|$')
 # plt.plot(t[:],np.max(np.abs(spatial_det),axis=(1,2))[:],label=r'$\max |\sqrt{h}|$')
@@ -487,40 +492,40 @@ plt.show()
 
 
 # # Compute averages over domain
-plt.figure(2)
-plt.plot(t_var[:],compute_integral_abs(2*sigma_scalar/(6*H**2),dx)[:],label=r'$\max |\sigma_{AB}\sigma^{AB}/(6H^2)|$')
-plt.plot(t_var[:],compute_integral_abs(H_EW_norm,dx),label=r'$\max |\nabla_{A}H|/H^{2}$')
-plt.plot(t_var[:],compute_integral_abs(T_00_EW_norm,dx),label=r'$\max |\nabla_{A}T_{00}|/(T_{00}*H)$')
-plt.plot(t_var[:],compute_integral_abs(ricci_scalar_3/(6*H**2),dx),label=r'$\max |{}^{(3)}R/H^2|$')
-plt.plot(t_var[:],compute_integral_abs(T_00/(3*H**2),dx),label=r'$\max |T_{00}/(3H^2)|$')
-plt.plot(t_var[:],compute_integral_abs(E_EW_norm,dx),label=r'$\max  |E_{AB}E^{AB}/(H^4)|$')
-plt.plot(t_var[:],compute_integral_abs(H_EW_norm,dx),label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
-plt.plot(t_var[:],compute_integral_abs(Weyl_C_scalar,dx),label=r'$\max |\mathcal{C}/H^4|$')
-plt.plot(t_var[:],compute_integral_abs(Weyl_P_scalar,dx),label=r'$\max |\mathcal{P}/(H^4)|$')
-# plt.plot(t[:],compute_integral_abs(kretschmann_scalar_3,dx),label=r'$\max |{}^{(3)}K|$')
-plt.plot(t_var[:],compute_integral_abs(kretschmann_scalar_3_normalised,dx),label=r'$\max |{}^{(3)}K/H^4|$')
-plt.xlabel(r'$t$')
-plt.yscale('log')
-plt.legend()
+# plt.figure(2)
+# plt.plot(t_var[:],compute_integral_abs(2*sigma_scalar/(6*H**2),dx)[:],label=r'$\max |\sigma_{AB}\sigma^{AB}/(6H^2)|$')
+# plt.plot(t_var[:],compute_integral_abs(H_EW_norm,dx),label=r'$\max |\nabla_{A}H|/H^{2}$')
+# plt.plot(t_var[:],compute_integral_abs(T_00_EW_norm,dx),label=r'$\max |\nabla_{A}T_{00}|/(T_{00}*H)$')
+# plt.plot(t_var[:],compute_integral_abs(ricci_scalar_3/(6*H**2),dx),label=r'$\max |{}^{(3)}R/H^2|$')
+# plt.plot(t_var[:],compute_integral_abs(T_00/(3*H**2),dx),label=r'$\max |T_{00}/(3H^2)|$')
+# plt.plot(t_var[:],compute_integral_abs(E_weyl_norm,dx),label=r'$\max  |E_{AB}E^{AB}/(H^4)|$')
+# plt.plot(t_var[:],compute_integral_abs(H_weyl_norm,dx),label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
+# plt.plot(t_var[:],compute_integral_abs(Weyl_C_scalar,dx),label=r'$\max |\mathcal{C}/H^4|$')
+# plt.plot(t_var[:],compute_integral_abs(Weyl_P_scalar,dx),label=r'$\max |\mathcal{P}/(H^4)|$')
+# # plt.plot(t[:],compute_integral_abs(kretschmann_scalar_3,dx),label=r'$\max |{}^{(3)}K|$')
+# plt.plot(t_var[:],compute_integral_abs(kretschmann_scalar_3_normalised,dx),label=r'$\max |{}^{(3)}K/H^4|$')
+# plt.xlabel(r'$t$')
+# plt.yscale('log')
+# plt.legend()
 
 
-# # Compute averages incuding spatial determinant over domain
-plt.figure(3)
-plt.plot(t_var[:],compute_integral_abs(2*sigma_scalar/(6*H**2)*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |\sigma_{AB}\sigma^{AB}/(6H^2)|$')
-plt.plot(t_var[:],compute_integral_abs(H_EW_norm*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |\nabla_{A}H|/H^{2}$')
-plt.plot(t_var[:],compute_integral_abs(T_00_EW_norm*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |\nabla_{A}T_{00}|/(T_{00}*H)$')
-plt.plot(t_var[:],compute_integral_abs(ricci_scalar_3/(6*H**2)*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |{}^{(3)}R/H^2|$')
-plt.plot(t_var[:],compute_integral_abs(T_00/(3*H**2)*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |T_{00}/(3H^2)|$')
-plt.plot(t_var[:],compute_integral_abs(E_EW_norm*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max  |E_{AB}E^{AB}/(H^4)|$')
-plt.plot(t_var[:],compute_integral_abs(H_EW_norm*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
-plt.plot(t_var[:],compute_integral_abs(Weyl_C_scalar*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |\mathcal{C}/H^4|$')
-plt.plot(t_var[:],compute_integral_abs(Weyl_P_scalar*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |\mathcal{P}/(H^4)|$')
-# plt.plot(t[:],compute_integral_abs(kretschmann_scalar_3*spatial_det,dx),label=r'$\max |{}^{(3)}K|$')
-plt.plot(t_var[:],compute_integral_abs(kretschmann_scalar_3_normalised*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |{}^{(3)}K/H^4|$')
-plt.xlabel(r'$t$')
-plt.yscale('log')
-plt.legend()
-plt.show()
+# # # Compute averages incuding spatial determinant over domain
+# plt.figure(3)
+# plt.plot(t_var[:],compute_integral_abs(2*sigma_scalar/(6*H**2)*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |\sigma_{AB}\sigma^{AB}/(6H^2)|$')
+# plt.plot(t_var[:],compute_integral_abs(H_EW_norm*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |\nabla_{A}H|/H^{2}$')
+# plt.plot(t_var[:],compute_integral_abs(T_00_EW_norm*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |\nabla_{A}T_{00}|/(T_{00}*H)$')
+# plt.plot(t_var[:],compute_integral_abs(ricci_scalar_3/(6*H**2)*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |{}^{(3)}R/H^2|$')
+# plt.plot(t_var[:],compute_integral_abs(T_00/(3*H**2)*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |T_{00}/(3H^2)|$')
+# plt.plot(t_var[:],compute_integral_abs(E_weyl_norm*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max  |E_{AB}E^{AB}/(H^4)|$')
+# plt.plot(t_var[:],compute_integral_abs(H_weyl_norm*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
+# plt.plot(t_var[:],compute_integral_abs(Weyl_C_scalar*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |\mathcal{C}/H^4|$')
+# plt.plot(t_var[:],compute_integral_abs(Weyl_P_scalar*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |\mathcal{P}/(H^4)|$')
+# # plt.plot(t[:],compute_integral_abs(kretschmann_scalar_3*spatial_det,dx),label=r'$\max |{}^{(3)}K|$')
+# plt.plot(t_var[:],compute_integral_abs(kretschmann_scalar_3_normalised*spatial_det,dx)/compute_integral_abs(spatial_det,dx),label=r'$\max |{}^{(3)}K/H^4|$')
+# plt.xlabel(r'$t$')
+# plt.yscale('log')
+# plt.legend()
+# plt.show()
 
 
 
@@ -664,19 +669,19 @@ i = -1
 #-----------------------------------
 # 3D Plot Animation
 #-----------------------------------
-var = 14
-fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
-skip = 1
-for i in range(0,np.shape(t)[0],1):
+# var = 14
+# fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+# skip = 1
+# for i in range(0,np.shape(t)[0],1):
 
     
-        CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],H[i,::skip,::skip], cmap=cm.coolwarm)
-        # plt.colorbar()
-        # ax.set_zlim(-0.1,0.1)
-        plt.draw()
-        plt.title(t[i])
-        plt.pause(0.05)
-        ax.cla()
+#         CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],H[i,::skip,::skip], cmap=cm.coolwarm)
+#         # plt.colorbar()
+#         # ax.set_zlim(-0.1,0.1)
+#         plt.draw()
+#         plt.title(t[i])
+#         plt.pause(0.05)
+#         ax.cla()
 
 
 

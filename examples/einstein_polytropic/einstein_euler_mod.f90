@@ -337,8 +337,10 @@ module einstein_euler_mod
         T_33_down = Gamma2*(rho + pressure)*nu3**2 + pressure
 
         ! Set monotonic function tau and its time derivative
-        tau = exp(-t)
-        dttau = -exp(-t)
+        tau = exp(-3.0_dp*t/4.0_dp)
+        dttau = -3.0_dp/(4.0_dp)*exp(-3.0_dp*t/4.0_dp)
+        ! tau = 1.0_dp/(t**2)
+        ! dttau = -2.0_dp/(t**3)
 
         ! Compute Iteration Coefficients
         A1 = e11**2 + e21**2
@@ -351,9 +353,9 @@ module einstein_euler_mod
         A6 = -(6.0_dp*(sigma_plus**2 + sigma_minus**2 + sigma_times**2 + sigma2**2 + sigma3**2) + 0.5_dp*(T_00 + T_11_down + T_22_down + T_33_down) + (tau**2)/3.0_dp)
 
         ! SOR Iterative Update
-        tol = 1e-10_dp
+        tol = 1e-6_dp
         iter = 0
-        omega = 1.5_dp
+        omega = 1.8_dp
         iter_max = 10000
         lapse = this%lapse
         do while (iter < iter_max)
@@ -397,9 +399,11 @@ module einstein_euler_mod
                 end do
             end do
 
+            ! res = lapse - lapse0
+
             ! Check if max iterations reached
             if (maxval(abs(res)) < tol) then
-                ! print *, "Lapse converged in ", iter, " iterations"
+                print *, "Lapse converged in ", iter, " iterations"
                 exit
             end if
 
@@ -944,7 +948,8 @@ module einstein_euler_mod
 
         alpha = this%lapse
         ! H = 1.0_dp/3.0_dp*exp(-t)
-        H = 1.0_dp/3.0_dp*t
+        H = 1.0_dp/3.0_dp*exp(-3.0_dp*t/4.0_dp)
+        ! H = 1.0_dp/(3.0_dp*t**2)
         udot1 = alpha**(-1)*e1(alpha)
         udot2 = alpha**(-1)*e2(alpha)
 
@@ -1363,7 +1368,8 @@ module einstein_euler_mod
 
         call compute_CMC_lapse(this,t,cgrid,u,prims,alpha)
         ! H = 1.0_dp/3.0_dp*exp(-t)
-        H = 1.0_dp/3.0_dp*t
+        H = 1.0_dp/3.0_dp*exp(-3.0_dp*t/4.0_dp)
+        ! H = 1.0_dp/(3.0_dp*t**2)
         udot1 = alpha**(-1)*e1(alpha)
         udot2 = alpha**(-1)*e2(alpha)
 
