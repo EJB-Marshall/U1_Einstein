@@ -10,7 +10,7 @@ module einstein_euler_initial_data_mod
     subroutine initialise_einstein_euler_data(patches)
         implicit none
         type(patch) :: patches
-        real(dp) :: xc, yc
+        ! real(dp) :: xc, yc
         integer :: i, j, iter, iter_max, inner_iter, i_in, j_in
         real(dp), parameter :: pi = acos(-1.0_dp)
         real(dp) :: psi(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), psi0(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz) ! Conformal Factor
@@ -44,7 +44,7 @@ module einstein_euler_initial_data_mod
         
         ! Perturbation Parameters
         a = 1.0_dp
-        eps = 1e-7_dp
+        eps = 1e-4_dp
         ! eps = aux3 ! Used for parameter search runs
         print *, "eps = ", eps
         a1 = a
@@ -61,14 +61,16 @@ module einstein_euler_initial_data_mod
 
         !------------------- Initial Data for Spatially Homogeneous Perturbations -----------------------
         ! H = a1
-        H = 1.0_dp/3.0_dp*exp(-3.0_dp*1.0_dp/4.0_dp) ! CMC Slicing 3*H = exp(-t)
-        ! H = 1.0_dp/3.0_dp ! CMC Slicing 3*H = 1/(t^2)
+        H = 1.0_dp/3.0_dp*exp(-t0) ! CMC Slicing 3*H = exp(-t)
         ! rho = 3.0_dp*a1**2 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
         rho = 3.0_dp*H**2 + eps*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
         T_00 = rho
         Z_plus = b1
         Z_minus = b2 + b2*sin(patches%cgrid%coordinates_x)
         Z_2 = b3 + b3*sin(patches%cgrid%coordinates_y)
+        ! Z_plus = 0.0_dp
+        ! Z_minus = 0.0_dp
+        ! Z_2 = 0.0_dp
         sigma_plus = 0.0_dp
         sigma_minus = 0.0_dp
         sigma_times = 0.0_dp
@@ -112,7 +114,7 @@ module einstein_euler_initial_data_mod
         iter_max = 10000
         iter = 0
         inner_iter = 0
-        omega = 1.0_dp ! Parameter for successive-over-relaxation
+        omega = 1.6_dp ! Parameter for successive-over-relaxation
 
         ! Source Terms
         ! S1 = -(0.25_dp*(T_00) - 3.0_dp/4.0_dp*H**2) 
@@ -312,7 +314,7 @@ module einstein_euler_initial_data_mod
         ! nu3 = 0.0_dp
         ! zeta = 0.0_dp
 
-        ! Compute Fluid Variable:
+        ! Compute *Physical* Fluid Variable:
         rho = psi**(-6)*T_00 ! For conformally re-scaled initial matter distribution
         T_00 = psi**(-6)*T_00
         nu_norm = nu1**2 + nu2**2 + nu3**2
@@ -329,32 +331,29 @@ module einstein_euler_initial_data_mod
         udot2 = 0.0_dp
 
 
-        ! Save variables to patch
-        patches%tl_current%soln(:,:,1) = e11 !e11
-        patches%tl_current%soln(:,:,2) = 0.0_dp !e12
-        patches%tl_current%soln(:,:,3) = 0.0_dp !e13
-        patches%tl_current%soln(:,:,4) = 0.0_dp !e21
-        patches%tl_current%soln(:,:,5) = e22 !e22
-        patches%tl_current%soln(:,:,6) = 0.0_dp !e23
-        patches%tl_current%soln(:,:,7) = e33 !e33
-        patches%tl_current%soln(:,:,8) = sigma_plus !sigma_plus
-        patches%tl_current%soln(:,:,9) = sigma_minus !sigma_minus
-        patches%tl_current%soln(:,:,10) = sigma_times !sigma_times
-        patches%tl_current%soln(:,:,11) = sigma2 !sigma2
-        patches%tl_current%soln(:,:,12) = sigma3 !sigma3
-        patches%tl_current%soln(:,:,13) = ahat1 !ahat1
-        patches%tl_current%soln(:,:,14) = ahat2 !ahat2
-        patches%tl_current%soln(:,:,15) = H !H
-        patches%tl_current%soln(:,:,16) = nhat !nhat
-        patches%tl_current%soln(:,:,17) = n_plus !n_plus
-        patches%tl_current%soln(:,:,18) = n_times !n_times
-        patches%tl_current%soln(:,:,19) = T_00 ! T^{00}
-        patches%tl_current%soln(:,:,20) = T_01 ! T^{01}
-        patches%tl_current%soln(:,:,21) = T_02 ! T^{02}
-        patches%tl_current%soln(:,:,22) = T_03 ! T^{03}
-        patches%tl_current%soln(:,:,23) = alpha ! Alpha (lapse)
-        patches%tl_current%soln(:,:,24) = udot1 ! \dot{u}_{1} 
-        patches%tl_current%soln(:,:,25) = udot2 ! \dot{u}_{1} 
+        ! Save *Hubble Normalised* variables to patch
+        patches%tl_current%soln(:,:,1) = e11/H !E11
+        patches%tl_current%soln(:,:,2) = 0.0_dp !E12
+        patches%tl_current%soln(:,:,3) = 0.0_dp !E13
+        patches%tl_current%soln(:,:,4) = 0.0_dp !E21
+        patches%tl_current%soln(:,:,5) = e22/H !E22
+        patches%tl_current%soln(:,:,6) = 0.0_dp !E23
+        patches%tl_current%soln(:,:,7) = e33/H !E33
+        patches%tl_current%soln(:,:,8) = sigma_plus/H !Sigma_plus
+        patches%tl_current%soln(:,:,9) = sigma_minus/H !Sigma_minus
+        patches%tl_current%soln(:,:,10) = sigma_times/H !Sigma_times
+        patches%tl_current%soln(:,:,11) = sigma2/H !Sigma2
+        patches%tl_current%soln(:,:,12) = sigma3/H !Sigma3
+        patches%tl_current%soln(:,:,13) = ahat1/H !Ahat1
+        patches%tl_current%soln(:,:,14) = ahat2/H !Ahat2
+        patches%tl_current%soln(:,:,15) = nhat/H !nhat
+        patches%tl_current%soln(:,:,16) = n_plus/H !n_plus
+        patches%tl_current%soln(:,:,17) = n_times/H !n_times
+        patches%tl_current%soln(:,:,18) = T_00/(3.0_dp*H**2) ! \tilde{T}^{00}
+        patches%tl_current%soln(:,:,19) = T_01/(3.0_dp*H**2)  ! \tilde{T}^{01}
+        patches%tl_current%soln(:,:,20) = T_02/(3.0_dp*H**2)  ! \tidle{T}^{02}
+        patches%tl_current%soln(:,:,21) = T_03/(3.0_dp*H**2)  ! \tilde{T}^{03}
+
 
 
        call  patches%system%apply_BCs(patches%cgrid,patches%tl_current%soln)

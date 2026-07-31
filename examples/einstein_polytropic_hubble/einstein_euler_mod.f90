@@ -58,7 +58,6 @@ module einstein_euler_mod
         ! Allocate initial guess for the lapse (Only needed for CMC slicing!)
         allocate(this%lapse(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz))
         this%lapse = 1.0_dp
-
     
     end subroutine einstein_euler_init
 
@@ -134,7 +133,7 @@ module einstein_euler_mod
         p_new = this%pressure
 
         ! Value of H for CMC slicing
-        H = exp(-t)
+        H = 1.0_dp/3.0_dp*exp(-t)
 
         converged = .False.
 
@@ -210,7 +209,7 @@ module einstein_euler_mod
         Ny = cgrid%Ny
         Ngz = cgrid%Ngz
 
-        H = exp(-t) ! H defined by CMC Slicing
+        H = 1.0_dp/3.0_dp*exp(-t) ! H defined by CMC Slicing
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -262,7 +261,7 @@ module einstein_euler_mod
                     Sigma2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), N_plus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     N_times(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Nhat(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     Ahat1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Ahat2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    H(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+                    H
 
         ! Matter/Fluid Variables
         real(dp) :: T_00(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_01(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
@@ -287,7 +286,7 @@ module einstein_euler_mod
                     A6(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     res(1:cgrid%Nx,1:cgrid%Ny), &
                     lapse0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    tau, dttau, omega, tol, denom
+                    omega, tol, denom, res_L2
         integer :: iter, iter_max, i, j
 
 
@@ -318,14 +317,13 @@ module einstein_euler_mod
         Sigma3 = u(:,:,12)
         Ahat1 = u(:,:,13)
         Ahat2 = u(:,:,14)
-        H = u(:,:,15)
-        Nhat = u(:,:,16)
-        N_plus = u(:,:,17)
-        N_times = u(:,:,18)
-        T_00 = u(:,:,19)
-        T_01 = u(:,:,20)
-        T_02 = u(:,:,21)
-        T_03 = u(:,:,22)
+        Nhat = u(:,:,15)
+        N_plus = u(:,:,16)
+        N_times = u(:,:,17)
+        T_00 = u(:,:,18)
+        T_01 = u(:,:,19)
+        T_02 = u(:,:,20)
+        T_03 = u(:,:,21)
         mu = prims(:,:,1)
         nu1 = prims(:,:,2)
         nu2 = prims(:,:,3)
@@ -336,31 +334,35 @@ module einstein_euler_mod
         Gamma2 = 1.0_dp/(1.0_dp - nu_norm)
         K = this%K
         n = this%n
-        pressure = K*mu**((n + 1.0_dp)/n)
+        H = 1.0_dp/3.0_dp*exp(-t) ! H determined by CMC slicing
+        pressure = K*(3*H**2)**(1/n)*mu**((n + 1.0_dp)/n)
         
 
         ! ! Compute *Total* Stress-Energy Tensor Components (Both indices down!)
         T_11_down = Gamma2*(mu + pressure)*nu1**2 + pressure
         T_22_down = Gamma2*(mu + pressure)*nu2**2 + pressure
         T_33_down = Gamma2*(mu + pressure)*nu3**2 + pressure
+        ! T_11_down = 0.0_dp
+        ! T_22_down = 0.0_dp
+        ! T_33_down = 0.0_dp
 
 
         ! Compute Iteration Coefficients
         A1 = E11**2 + E21**2
         A2 = E12**2 + E22**2
         A3 = 2.0_dp*(E11*E12 + E21*E22)
-        A4 = E11*FD_C4_fun(dx,Nx,Ngz,1,E11) + E12*FD_C4_fun(dx,Nx,Ngz,2,E11) + E21*FD_C4_fun(dx,Nx,Ngz,1,E21) + E22*FD_C4_fun(dx,Nx,Ngz,2,E21) &
+        A4 = E11*FD_C2_fun(dx,Nx,Ngz,1,E11) + E12*FD_C2_fun(dx,Nx,Ngz,2,E11) + E21*FD_C2_fun(dx,Nx,Ngz,1,E21) + E22*FD_C2_fun(dx,Nx,Ngz,2,E21) &
             - TwoSqrt3*E11*Ahat1 - TwoSqrt3*E21*Ahat2
-        A5 = E11*FD_C4_fun(dx,Nx,Ngz,1,E12) + E12*FD_C4_fun(dx,Nx,Ngz,2,E12) + E21*FD_C4_fun(dx,Nx,Ngz,1,E22) + E22*FD_C4_fun(dx,Nx,Ngz,2,E22) &
+        A5 = E11*FD_C2_fun(dx,Nx,Ngz,1,E12) + E12*FD_C2_fun(dx,Nx,Ngz,2,E12) + E21*FD_C2_fun(dx,Nx,Ngz,1,E22) + E22*FD_C2_fun(dx,Nx,Ngz,2,E22) &
             - TwoSqrt3*E12*Ahat1 - TwoSqrt3*E22*Ahat2
         A6 = -(6.0_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(T_00 + T_11_down + T_22_down + T_33_down) + 3.0_dp)
 
         ! SOR Iterative Update
-        tol = 1e-6_dp
+        tol = 1e-5_dp
         iter = 0
         omega = 1.8_dp
-        iter_max = 10000
-        lapse = this%lapse
+        iter_max = 100000
+        lapse = this%lapse ! Use lapse value from previous timestep as initial guess for the next step
         do while (iter < iter_max)
             iter = iter + 1
             lapse0 = lapse
@@ -368,12 +370,16 @@ module einstein_euler_mod
             ! SOR Update (Currently assumes dx=dy!)
             do j = 1,Ny
                 do i = 1,Nx
+
+                    ! 2nd Order FD
                     denom = -2.0_dp/(dx**2)*(A1(i,j) + A2(i,j)) + A6(i,j)
-                    lapse(i,j) = (1.0_dp - omega)*lapse(i,j) + omega*(-A1(i,j)/(dx**2)*(lapse(i-1,j) + lapse(i+1,j)) -A2(i,j)/(dy**2)*(lapse(i,j-1) + lapse(i,j+1)) &
-                                    -A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
+                    lapse(i,j) = (1.0_dp - omega)*lapse(i,j) + omega*(-A1(i,j)/(dx**2)*(lapse(i-1,j) + lapse(i+1,j)) &
+                                    - A2(i,j)/(dy**2)*(lapse(i,j-1) + lapse(i,j+1)) &
+                                    - A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
                                     - A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
                                     - A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
-                                    + 3.0_dp)/denom
+                                    - 3.0_dp)/denom
+
 
                 end do
             end do
@@ -388,25 +394,29 @@ module einstein_euler_mod
             lapse(1-Ngz:0,:) = lapse(Nx-Ngz+1:Nx,:)
             lapse(:,1-Ngz:0) = lapse(:,Ny-Ngz+1:Ny)
 
-            ! Compute residual
+            ! Compute residual of elliptic equation:
             do j = 1,Ny
                 do i = 1,Nx
 
-                    denom = -2.0_dp/(dx**2)*(A1(i,j) + A2(i,j)) + A6(i,j)
-                    res(i,j) = lapse(i,j) - (-A1(i,j)/(dx**2)*(lapse(i-1,j) + lapse(i+1,j)) -A2(i,j)/(dy**2)*(lapse(i,j-1) + lapse(i,j+1)) &
-                                    -A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
-                                    - A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
-                                    - A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
-                                    + 3.0_dp)/denom
+                    res(i,j) = A1(i,j)/(dx**2)*(lapse(i-1,j) - 2.0_dp*lapse(i,j) + lapse(i+1,j)) &
+                                + A2(i,j)/(dy**2)*(lapse(i,j-1) - 2.0_dp*lapse(i,j) + lapse(i,j+1)) &
+                                + A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
+                                + A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
+                                + A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
+                                + A6(i,j)*lapse(i,j) + 3.0_dp
 
                 end do
-            end do
+            end do  
+            
+            ! Compute discrete L2 norm of the residual:
+            res_L2 = sqrt(dx*dy*sum(res(1:Nx,1:Ny)**2))
 
-            ! res = lapse - lapse0
+            ! res = lapse(1:Nx,1:Ny) - lapse0(1:Nx,1:Ny)
 
             ! Check if max iterations reached
-            if (maxval(abs(res)) < tol) then
-                print *, "Lapse converged in ", iter, " iterations"
+            ! if (maxval(abs(res)) < tol) then
+            if (res_L2 < tol) then
+                ! print *, "Lapse converged in ", iter, " iterations"
                 exit
             end if
 
@@ -445,7 +455,7 @@ module einstein_euler_mod
         real(dp) :: nu_norm_plus, nu_norm_minus, Gamma2_plus, Gamma2_minus
         real(dp) :: alpha_plus, E11_plus, E12_plus, E21_plus, E22_plus
         real(dp) :: alpha_minus, E11_minus, E12_minus, E21_minus, E22_minus
-        real(dp) :: pressure_plus, pressure_minus, cs2_plus, cs2_minus
+        real(dp) :: cs2_plus, cs2_minus
         real(dp) :: lam1_plus, lam2_plus, lam3_plus, lam4_plus, lam1_minus, lam2_minus, lam3_minus, lam4_minus
         integer :: i, j, Nx, Ny, Ngz
 
@@ -454,7 +464,7 @@ module einstein_euler_mod
         Ny = cgrid%Ny
         Ngz = cgrid%Ngz
 
-        H = exp(-t) ! H determined by CMC slicing 
+        H = 1.0_dp/3.0_dp*exp(-t) ! H determined by CMC slicing 
 
        do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -465,7 +475,6 @@ module einstein_euler_mod
                 nu3_plus = prims_plus_x(i,j,4)
                 nu_norm_plus = nu1_plus**2 + nu2_plus**2 + nu3_plus**2
                 Gamma2_plus = 1.0_dp/(1.0_dp - nu_norm_plus)
-                pressure_plus = this%K*mu_plus**((this%n+1.0_dp)/(this%n))
                 alpha_plus = grav_plus_x(i,j,1)
                 E11_plus = grav_plus_x(i,j,2)
                 E12_plus = grav_plus_x(i,j,3)
@@ -485,7 +494,6 @@ module einstein_euler_mod
                 E12_minus = grav_minus_x(i,j,3)
                 E21_minus = grav_minus_x(i,j,4)
                 E22_minus = grav_minus_x(i,j,5)
-                pressure_minus = this%K*mu_minus**((this%n+1.0_dp)/(this%n))
                 cs2_minus = (this%n + 1.0_dp)/(this%n)*(3.0_dp*H**2)**(1/this%n)*this%K*mu_minus**(1/this%n)
 
                 ! Euler lambda 1
@@ -525,10 +533,11 @@ module einstein_euler_mod
                 char_speed_x(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus),&
                                         abs(lam1_minus), abs(lam2_minus), abs(lam3_minus))
 
-                char_speed_x_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus), &
+                char_speed_x_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus),&
                                             abs(lam1_minus), abs(lam2_minus), abs(lam3_minus), abs(lam4_minus))
 
-                ! char_speed_x_total(i,j) = max(abs(lam4_plus), abs(lam4_minus))
+
+                ! char_speed_x_total(i,j) = max(abs(lam4_plus), abs(lam4_minus)) ! For vacuum
 
 
 
@@ -560,7 +569,7 @@ module einstein_euler_mod
         real(dp) :: alpha_plus, E11_plus, E12_plus, E21_plus, E22_plus
         real(dp) :: alpha_minus, E11_minus, E12_minus, E21_minus, E22_minus
         real(dp) :: cs2_plus, cs2_minus
-        real(dp) :: lam1_plus, lam2_plus, lam3_plus, lam4_plus, lam5_plus, lam1_minus, lam2_minus, lam3_minus, lam4_minus, lam5_minus
+        real(dp) :: lam1_plus, lam2_plus, lam3_plus, lam4_plus, lam1_minus, lam2_minus, lam3_minus, lam4_minus
         integer :: i, j, Nx, Ny, Ngz
 
 
@@ -568,7 +577,7 @@ module einstein_euler_mod
         Ny = cgrid%Ny
         Ngz = cgrid%Ngz
 
-        H = exp(-t) ! H determined by CMC slicing
+        H = 1.0_dp/3.0_dp*exp(-t) ! H determined by CMC slicing
 
 
         do j = 1-Ngz, Ny+Ngz
@@ -616,7 +625,6 @@ module einstein_euler_mod
 
                 ! Gravitational Characteristic Speeds
                 lam4_plus = alpha_plus*sqrt(E12_plus**2 + E22_plus**2) 
-                lam5_plus = alpha_plus*sqrt(E11_plus**2 + E21_plus**2) 
 
 
                 ! Euler lambda 1
@@ -634,17 +642,16 @@ module einstein_euler_mod
 
                 ! Gravitational Characteristic Speeds
                 lam4_minus = alpha_minus*sqrt(E12_minus**2 + E22_minus**2) 
-                lam5_minus = alpha_minus*sqrt(E11_minus**2 + E21_minus**2) 
                    
                 ! ! Compute the largest value of the characteristic speeds at each cell
                 char_speed_y(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus),&
                                         abs(lam1_minus), abs(lam2_minus), abs(lam3_minus))
 
-                char_speed_y_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus), abs(lam5_plus),&
-                                            abs(lam1_minus), abs(lam2_minus), abs(lam3_minus), abs(lam4_minus),abs(lam5_minus))
+                char_speed_y_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus),&
+                                            abs(lam1_minus), abs(lam2_minus), abs(lam3_minus), abs(lam4_minus))
 
 
-                ! char_speed_y_total(i,j) = max(abs(lam4_plus), abs(lam4_minus))
+                ! char_speed_y_total(i,j) = max(abs(lam4_plus), abs(lam4_minus)) ! For vacuum
 
 
 
@@ -652,7 +659,7 @@ module einstein_euler_mod
         end do
                 
         ! Compute the largest value of the characteristic speeds over the *entire* domain
-        this%CS_y = maxval(char_speed_y_total(0:Nx,1:Ny))
+        this%CS_y = maxval(char_speed_y_total(1:Nx,0:Ny))
         this%CS_y = max(this%CS_y, 1.0e-12_dp) ! Make sure CS_y doesn't return zero
 
         ! print *, "CS_y = ", this%CS_y
@@ -686,7 +693,7 @@ module einstein_euler_mod
         Ny = cgrid%Ny
         Ngz = cgrid%Ngz
 
-        H = exp(-t) ! H defined by CMC Slicing
+        H = 1.0_dp/3.0_dp*exp(-t) ! H defined by CMC Slicing
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -781,7 +788,7 @@ module einstein_euler_mod
         Ny = cgrid%Ny
         Ngz = cgrid%Ngz
 
-        H = exp(-t) ! H defined by CMC Slicing
+        H = 1.0_dp/3.0_dp*exp(-t) ! H defined by CMC Slicing
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -948,10 +955,25 @@ module einstein_euler_mod
         !# Gauge Quantities for CMC Slicing
         !#---------------------------------------
         R3 = 0.0_dp
-        H = exp(-t)
+        ! alpha = 1.0_dp
+        ! udot1 = 0.0_dp
+        ! udot2 = 0.0_dp
+        H = 1.0_dp/3.0_dp*exp(-t)
         alpha = this%lapse
-        udot1 = alpha**(-1)*e1(alpha)
-        udot2 = alpha**(-1)*e2(alpha)
+        udot1(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e1(alpha) ! e1 function only applies to interior point!
+        udot2(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e2(alpha)
+
+        ! Update Boundaries
+        udot1(Nx+1:Nx+Ngz,:) = udot1(1:Ngz,:)
+        udot1(:,Ny+1:Ny+Ngz) = udot1(:,1:Ngz)
+        udot1(1-Ngz:0,:)     = udot1(Nx-Ngz+1:Nx,:)
+        udot1(:,1-Ngz:0)     = udot1(:,Ny-Ngz+1:Ny)
+
+        udot2(Nx+1:Nx+Ngz,:) = udot2(1:Ngz,:)
+        udot2(:,Ny+1:Ny+Ngz) = udot2(:,1:Ngz)
+        udot2(1-Ngz:0,:)     = udot2(Nx-Ngz+1:Nx,:)
+        udot2(:,1-Ngz:0)     = udot2(:,Ny-Ngz+1:Ny)
+
 
         ! NB: q := -1.0_dp/tau*alpha**(-1)*dttau - 1.0_dp for CMC slicing
         q = alpha**(-1) - 1.0_dp !
@@ -963,7 +985,7 @@ module einstein_euler_mod
         Gamma2 = 1.0_dp/(1.0_dp - nu_norm)
         K = this%K
         n = this%n
-        pressure = K*(3.0_dp*H**2)*(1/n)*mu**((n + 1.0_dp)/n)
+        pressure = K*(3.0_dp*H**2)**(1/n)*mu**((n + 1.0_dp)/n)
         
 
         ! ! Compute *Total* Stress-Energy Tensor Components (Both indices down!)
@@ -1105,10 +1127,28 @@ module einstein_euler_mod
                         + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_23 - Sqrt3*N_times*T_13 + Sqrt3*Nhat*T_23
 
 
+
+        ! sources(:,:,18) = 2.0_dp*(q + 1.0_dp)*T_00 + 0.0_dp*udot1*T_01 + 0.0_dp*udot2*T_02 - 3.0_dp*T_00 + 2.0_dp*(Sqrt3*Ahat1 - udot1)*T_01 + 2.0_dp*(Sqrt3*Ahat2 - udot2)*T_02 &
+        !                 - (T_11 + T_22 + T_33) + 2.0_dp*Sigma_plus*T_11 - (Sigma_plus + Sqrt3*Sigma_minus)*T_22 - (Sigma_plus - Sqrt3*Sigma_minus)*T_33 - TwoSqrt3*Sigma3*T_12 &
+        !                 - TwoSqrt3*Sigma2*T_13 - TwoSqrt3*Sigma_times*T_23
+
+        ! sources(:,:,19) = 2.0_dp*(q + 1.0_dp)*T_01 + 0.0_dp*udot1*T_11 + 0.0_dp*udot2*T_12 - (4.0_dp - 2.0_dp*Sigma_plus)*T_01 - udot1*T_00 + (3.0_dp*Sqrt3*Ahat1 - udot1)*T_11 &
+        !                 + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_12 - Sqrt3*Ahat1*(T_11 + T_22 + T_33) - T_02*(R3 + Sqrt3*Sigma3) - TwoSqrt3*Sigma2*T_03 &
+        !                 - Sqrt3*Nhat*T_12 - TwoSqrt3*N_plus*T_23 - Sqrt3*N_times*(T_22 - T_33)
+
+
+        ! sources(:,:,20) = 2.0_dp*(q + 1.0_dp)*T_02 + 0.0_dp*udot1*T_12 + 0.0_dp*udot2*T_22 - (4.0_dp + Sigma_plus + Sqrt3*Sigma_minus)*T_02 - udot2*T_00 + (3.0_dp*Sqrt3*Ahat1 - udot1)*T_12 &
+        !                 + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_22 - Sqrt3*Ahat2*(T_11 + T_22 + T_33) + (R3 - Sqrt3*Sigma3)*T_01 - TwoSqrt3*Sigma_times*T_03 &
+        !                 + Sqrt3*N_times*T_12 + TwoSqrt3*N_plus*T_13 + Sqrt3*Nhat*(T_11 - T_33)
+
+        ! sources(:,:,21) = 2.0_dp*(q + 1.0_dp)*T_03 + 0.0_dp*udot1*T_13 + 0.0_dp*udot2*T_23 - (4.0_dp + Sigma_plus - Sqrt3*Sigma_minus)*T_03 + (3.0_dp*Sqrt3*Ahat1 - udot1)*T_13 &
+        !                 + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_23 - Sqrt3*N_times*T_13 + Sqrt3*Nhat*T_23
+
+
+        ! sources(:,:,18) = 0.0_dp
         ! sources(:,:,19) = 0.0_dp
         ! sources(:,:,20) = 0.0_dp
         ! sources(:,:,21) = 0.0_dp
-        ! sources(:,:,22) = 0.0_dp
 
 
         contains 
@@ -1119,8 +1159,8 @@ module einstein_euler_mod
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
-            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
-            df2 = FD_C4_fun(dy,Nx,Ngz,2,f)
+            df1 = FD_C2_fun(dx,Nx,Ngz,1,f)
+            df2 = FD_C2_fun(dy,Nx,Ngz,2,f)
 
             df = E11(1:Nx,1:Ny)*df1(1:Nx,1:Ny) + E12(1:Nx,1:Ny)*df2(1:Nx,1:Ny)
         end function e1
@@ -1130,8 +1170,8 @@ module einstein_euler_mod
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
-            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
-            df2 = FD_C4_fun(dy,Nx,Ngz,2,f)
+            df1 = FD_C2_fun(dx,Nx,Ngz,1,f)
+            df2 = FD_C2_fun(dy,Nx,Ngz,2,f)
 
             df = E21(1:Nx,1:Ny)*df1(1:Nx,1:Ny) + E22(1:Nx,1:Ny)*df2(1:Nx,1:Ny)
         end function e2
@@ -1218,8 +1258,8 @@ module einstein_euler_mod
 
 
         ! Auxiliary Variables
-        integer :: Nvar, Nx, Ny, Ngz
-        real(dp) :: dx, dy
+        integer :: Nvar, Nx, Ny, Ngz, i, j, l
+        real(dp) :: dx, dy, KO_eps
         real(dp) :: char_speed_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
         real(dp) :: char_speed_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
 
@@ -1273,14 +1313,15 @@ module einstein_euler_mod
         cons_fluid(:,:,4) = T_03
 
         call conserved_to_primitive(this,cgrid,t,cons_fluid,prims)
+        ! prims(:,:,:) = 0.0_dp ! Vacuum only!
 
         call linear_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
         ! call WENO5_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
 
-        ! call primitive_to_conserved(this,prims_plus_x,cons_plus_x)
-        ! call primitive_to_conserved(this,prims_minus_x,cons_minus_x)
-        ! call primitive_to_conserved(this,prims_plus_y,cons_plus_y)
-        ! call primitive_to_conserved(this,prims_minus_y,cons_minus_y)
+        ! call primitive_to_conserved(this,cgrid,t,prims_plus_x,cons_plus_x)
+        ! call primitive_to_conserved(this,cgrid,t,prims_minus_x,cons_minus_x)
+        ! call primitive_to_conserved(this,cgrid,t,prims_plus_y,cons_plus_y)
+        ! call primitive_to_conserved(this,cgrid,t,prims_minus_y,cons_minus_y)
 
 
 
@@ -1291,13 +1332,25 @@ module einstein_euler_mod
         ! alpha = 1.0_dp
         ! udot1 = 0.0_dp
         ! udot2 = 0.0_dp
+        ! H = 1.0_dp/3.0_dp*exp(-t)
 
         !------- CMC Slicing -------
 
         call compute_CMC_lapse(this,t,cgrid,u,prims,alpha)
-        H = exp(-t)
-        udot1 = alpha**(-1)*e1(alpha)
-        udot2 = alpha**(-1)*e2(alpha)
+        H = 1.0_dp/3.0_dp*exp(-t)
+        udot1(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e1(alpha) ! e1 function only applies to interior point!
+        udot2(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e2(alpha)
+
+        ! Update Boundaries
+        udot1(Nx+1:Nx+Ngz,:) = udot1(1:Ngz,:)
+        udot1(:,Ny+1:Ny+Ngz) = udot1(:,1:Ngz)
+        udot1(1-Ngz:0,:)     = udot1(Nx-Ngz+1:Nx,:)
+        udot1(:,1-Ngz:0)     = udot1(:,Ny-Ngz+1:Ny)
+
+        udot2(Nx+1:Nx+Ngz,:) = udot2(1:Ngz,:)
+        udot2(:,Ny+1:Ny+Ngz) = udot2(:,1:Ngz)
+        udot2(1-Ngz:0,:)     = udot2(Nx-Ngz+1:Nx,:)
+        udot2(:,1-Ngz:0)     = udot2(:,Ny-Ngz+1:Ny)
 
 
         !#-------------------------------------------------------
@@ -1311,6 +1364,7 @@ module einstein_euler_mod
         grav_flux_vars(:,:,5) = E22
 
         call linear_reconstruct(5,cgrid,grav_flux_vars,grav_plus_x,grav_minus_x,grav_plus_y,grav_minus_y)
+
         ! call WENO5_reconstruct(5,cgrid,grav_flux_vars,grav_plus_x,grav_minus_x,grav_plus_y,grav_minus_y)
 
 
@@ -1328,7 +1382,7 @@ module einstein_euler_mod
         Gamma2 = 1.0_dp/(1.0_dp - nu_norm)
         K = this%K
         n = this%n
-        pressure = K*(3.0_dp*H**2)*(1/n)*mu**((n + 1.0_dp)/n)
+        pressure = K*(3.0_dp*H**2)**(1/n)*mu**((n + 1.0_dp)/n)
        
 
         ! Stress-Energy Terms (Both indices up!)
@@ -1358,9 +1412,9 @@ module einstein_euler_mod
         !# Compute Fluid Fluxes
         !#---------------------------------------
 
-        ! call compute_fluid_flux_F1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
+        ! call compute_fluid_flux_F1(this,cgrid,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
 
-        ! call compute_fluid_flux_F2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
+        ! call compute_fluid_flux_F2(this,cgrid,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
 
         
         ! call local_lax_friedrichs(cgrid,4,flux_F1_plus,flux_F1_minus,cons_plus_x,cons_minus_x,char_speed_x,flux_F1)
@@ -1422,106 +1476,70 @@ module einstein_euler_mod
         ! Ahat2
         dudt(1:Nx,1:Ny,14) = alpha(1:Nx,1:Ny)*(-0.5_dp*e1(Sigma3) - 1.0_dp/TwoSqrt3*e2(Sigma_plus) - 0.5_dp*e2(Sigma_minus) -1.0_dp/TwoSqrt3*e1(R3) + sources(1:Nx,1:Ny,14))
 
-        ! H
-        ! dudt(1:Nx,1:Ny,15) = alpha(1:Nx,1:Ny)*(1.0_dp/Sqrt3*e1(Ahat1) + 1.0_dp/Sqrt3*e2(Ahat2) + 1.0_dp/3.0_dp*e1(udot1) + 1.0_dp/3.0_dp*e2(udot2) &
-        !                     + sources(1:Nx,1:Ny,15))
-
-        ! H not updated for CMC slicing:
-        dudt(1:Nx,1:Ny,15) = 0.0_dp
-
         ! Nhat
-        dudt(1:Nx,1:Ny,16) = alpha(1:Nx,1:Ny)*(1.0_dp/TwoSqrt3*e1(R3) - 0.5_dp*e1(Sigma3) - Sqrt3/2.0_dp*e2(Sigma_plus) + 0.5_dp*e2(Sigma_minus) &
-                             + sources(1:Nx,1:Ny,16))
+        dudt(1:Nx,1:Ny,15) = alpha(1:Nx,1:Ny)*(1.0_dp/TwoSqrt3*e1(R3) - 0.5_dp*e1(Sigma3) - Sqrt3/2.0_dp*e2(Sigma_plus) + 0.5_dp*e2(Sigma_minus) &
+                             + sources(1:Nx,1:Ny,15))
 
         ! N_plus
-        dudt(1:Nx,1:Ny,17) = alpha(1:Nx,1:Ny)*(-e1(Sigma_times) + e2(Sigma2) + sources(1:Nx,1:Ny,17))
+        dudt(1:Nx,1:Ny,16) = alpha(1:Nx,1:Ny)*(-e1(Sigma_times) + e2(Sigma2) + sources(1:Nx,1:Ny,16))
 
         ! N_times
-        dudt(1:Nx,1:Ny,18) = alpha(1:Nx,1:Ny)*(-e1(Sigma_minus) + 0.5_dp*e2(Sigma3) + 1.0_dp/TwoSqrt3*e2(R3) + sources(1:Nx,1:Ny,18))
+        dudt(1:Nx,1:Ny,17) = alpha(1:Nx,1:Ny)*(-e1(Sigma_minus) + 0.5_dp*e2(Sigma3) + 1.0_dp/TwoSqrt3*e2(R3) + sources(1:Nx,1:Ny,17))
 
 
         !---------------- Fluid Variables -----------------------!
 
         ! T^{00}
-        ! dudt(1:Nx,1:Ny,19) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,1) - flux_F2(1:Nx,0:Ny-1,1)) &
-        !                     + alpha(1:Nx,1:Ny)*(T_01(1:Nx,1:Ny)*(Dx1(E11) + Dx2(E12)) + T_02(1:Nx,1:Ny)*(Dx1(E21) + Dx2(E22)) + sources(1:Nx,1:Ny,19))
+        ! dudt(1:Nx,1:Ny,18) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,1) - flux_F2(1:Nx,0:Ny-1,1)) &
+        !                     + alpha(1:Nx,1:Ny)*(T_01(1:Nx,1:Ny)*(Dx1(E11) + Dx2(E12)) + T_02(1:Nx,1:Ny)*(Dx1(E21) + Dx2(E22)) + sources(1:Nx,1:Ny,18))
 
         ! ! T^{01}
-        ! dudt(1:Nx,1:Ny,20) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,2) - flux_F1(0:Nx-1,1:Ny,2)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,2) - flux_F2(1:Nx,0:Ny-1,2)) &
-        !                     + alpha(1:Nx,1:Ny)*(T_11(1:Nx,1:Ny)*(Dx1(E11) + Dx2(E12)) + T_12(1:Nx,1:Ny)*(Dx1(E21) + Dx2(E22)) + sources(1:Nx,1:Ny,20))
+        ! dudt(1:Nx,1:Ny,19) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,2) - flux_F1(0:Nx-1,1:Ny,2)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,2) - flux_F2(1:Nx,0:Ny-1,2)) &
+        !                     + alpha(1:Nx,1:Ny)*(T_11(1:Nx,1:Ny)*(Dx1(E11) + Dx2(E12)) + T_12(1:Nx,1:Ny)*(Dx1(E21) + Dx2(E22)) + sources(1:Nx,1:Ny,19))
 
         ! ! T^{02}
-        ! dudt(1:Nx,1:Ny,21) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,3) - flux_F1(0:Nx-1,1:Ny,3)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,3) - flux_F2(1:Nx,0:Ny-1,3)) &
-        !                     + alpha(1:Nx,1:Ny)*(T_12(1:Nx,1:Ny)*(Dx1(E11) + Dx2(E12)) + T_22(1:Nx,1:Ny)*(Dx1(E21) + Dx2(E22)) + sources(1:Nx,1:Ny,21))
+        ! dudt(1:Nx,1:Ny,20) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,3) - flux_F1(0:Nx-1,1:Ny,3)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,3) - flux_F2(1:Nx,0:Ny-1,3)) &
+        !                     + alpha(1:Nx,1:Ny)*(T_12(1:Nx,1:Ny)*(Dx1(E11) + Dx2(E12)) + T_22(1:Nx,1:Ny)*(Dx1(E21) + Dx2(E22)) + sources(1:Nx,1:Ny,20))
 
         ! ! T^{03}
-        ! dudt(1:Nx,1:Ny,22) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,4) - flux_F1(0:Nx-1,1:Ny,4)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,4) - flux_F2(1:Nx,0:Ny-1,4)) &
-        !                     + alpha(1:Nx,1:Ny)*(T_13(1:Nx,1:Ny)*(Dx1(E11) + Dx2(E12)) + T_23(1:Nx,1:Ny)*(Dx1(E21) + Dx2(E22)) + sources(1:Nx,1:Ny,22))
+        ! dudt(1:Nx,1:Ny,21) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,4) - flux_F1(0:Nx-1,1:Ny,4)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,4) - flux_F2(1:Nx,0:Ny-1,4)) &
+        !                     + alpha(1:Nx,1:Ny)*(T_13(1:Nx,1:Ny)*(Dx1(E11) + Dx2(E12)) + T_23(1:Nx,1:Ny)*(Dx1(E21) + Dx2(E22)) + sources(1:Nx,1:Ny,21))
 
 
 
         ! T^{00}
-        dudt(1:Nx,1:Ny,19) = alpha(1:Nx,1:Ny)*(-e1(T_01) - e2(T_02) + sources(1:Nx,1:Ny,19))
+        dudt(1:Nx,1:Ny,18) = -e1(alpha*T_01) - e2(alpha*T_02) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,18)
 
         ! T^{01}
-        dudt(1:Nx,1:Ny,20) = alpha(1:Nx,1:Ny)*(-e1(T_11) - e2(T_12) + sources(1:Nx,1:Ny,20))
+        dudt(1:Nx,1:Ny,19) = -e1(alpha*T_11) - e2(alpha*T_12) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,19)
 
         ! T^{02}
-        dudt(1:Nx,1:Ny,21) = alpha(1:Nx,1:Ny)*(-e1(T_12) - e2(T_22) + sources(1:Nx,1:Ny,21))
+        dudt(1:Nx,1:Ny,20) = -e1(alpha*T_12) - e2(alpha*T_22) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,20)
 
         ! T^{03}
-        dudt(1:Nx,1:Ny,22) = alpha(1:Nx,1:Ny)*(-e1(T_13) - e2(T_23) + sources(1:Nx,1:Ny,22))
+        dudt(1:Nx,1:Ny,21) = -e1(alpha*T_13) - e2(alpha*T_23) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,21)
+
+
+        ! T^{00}
+        ! dudt(1:Nx,1:Ny,18) = alpha(1:Nx,1:Ny)*(-e1(T_01) - e2(T_02) + sources(1:Nx,1:Ny,18))
+
+        ! ! T^{01}
+        ! dudt(1:Nx,1:Ny,19) = alpha(1:Nx,1:Ny)*(-e1(T_11) - e2(T_12) + sources(1:Nx,1:Ny,19))
+
+        ! ! T^{02}
+        ! dudt(1:Nx,1:Ny,20) = alpha(1:Nx,1:Ny)*(-e1(T_12) - e2(T_22) + sources(1:Nx,1:Ny,20))
+
+        ! ! T^{03}
+        ! dudt(1:Nx,1:Ny,21) = alpha(1:Nx,1:Ny)*(-e1(T_13) - e2(T_23) + sources(1:Nx,1:Ny,21))
 
 
         ! --------- Vacuum Test ---------
+        ! dudt(1:Nx,1:Ny,18) = 0.0_dp
         ! dudt(1:Nx,1:Ny,19) = 0.0_dp
         ! dudt(1:Nx,1:Ny,20) = 0.0_dp
         ! dudt(1:Nx,1:Ny,21) = 0.0_dp
-        ! dudt(1:Nx,1:Ny,22) = 0.0_dp
-
-
-        !-------------------- Gauge Variables -----------------!
-
-        ! Constant lapse, not evolved
-        dudt(1:Nx,1:Ny,23) = 0.0_dp
-
-        dudt(1:Nx,1:Ny,24) = 0.0_dp
-
-        dudt(1:Nx,1:Ny,25) = 0.0_dp
-
-        ! HGeneralised armonic Slicing 
-        ! dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
-
-        ! dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(Sigma_plus) + 1.0_dp/TwoSqrt3*e2(Sigma3))  &
-        !                     + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
-
-        ! dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(Sigma3) + 1.0_dp/6.0_dp*e2(Sigma_plus) &
-        !                     + 1.0_dp/TwoSqrt3*e2(Sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
-
-
-        ! Bona-Maso Type Slicing w/ f(alpha) = e^{-\alpha}
-        ! dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
-
-        ! dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*exp(-alpha)*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(Sigma_plus) + 1.0_dp/TwoSqrt3*e2(Sigma3))  &
-        !                     + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
-
-        ! dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*exp(-alpha)*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(Sigma3) + 1.0_dp/6.0_dp*e2(Sigma_plus) &
-        !                     + 1.0_dp/TwoSqrt3*e2(Sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
-
-
-        ! Bona-Maso Type Slicing w/ f(alpha) = e^{-\alpha}/alpha
-        ! dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
-
-        ! dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*exp(-alpha)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(Sigma_plus) + 1.0_dp/TwoSqrt3*e2(Sigma3))  &
-        !                     + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
-
-        ! dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*exp(-alpha)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(Sigma3) + 1.0_dp/6.0_dp*e2(Sigma_plus) &
-        !                     + 1.0_dp/TwoSqrt3*e2(Sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
-
 
         
-
-
 
         contains
 
@@ -1530,7 +1548,7 @@ module einstein_euler_mod
             real(dp), intent(in) :: f(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df(1:Nx, 1:Ny)
 
-            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
+            df1 = FD_C2_fun(dx,Nx,Ngz,1,f)
 
             df = df1(1:Nx,1:Ny)
         end function Dx1
@@ -1540,7 +1558,7 @@ module einstein_euler_mod
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
-            df1 = FD_C4_fun(dx,Nx,Ngz,2,f)
+            df1 = FD_C2_fun(dx,Nx,Ngz,2,f)
 
             df = df1(1:Nx,1:Ny)
         end function Dx2
@@ -1551,8 +1569,8 @@ module einstein_euler_mod
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
-            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
-            df2 = FD_C4_fun(dy,Nx,Ngz,2,f)
+            df1 = FD_C2_fun(dx,Nx,Ngz,1,f)
+            df2 = FD_C2_fun(dy,Nx,Ngz,2,f)
 
             df = E11(1:Nx,1:Ny)*df1(1:Nx,1:Ny) + E12(1:Nx,1:Ny)*df2(1:Nx,1:Ny)
         end function e1
@@ -1562,8 +1580,8 @@ module einstein_euler_mod
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
-            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
-            df2 = FD_C4_fun(dy,Nx,Ngz,2,f)
+            df1 = FD_C2_fun(dx,Nx,Ngz,1,f)
+            df2 = FD_C2_fun(dy,Nx,Ngz,2,f)
 
             df = E21(1:Nx,1:Ny)*df1(1:Nx,1:Ny) + E22(1:Nx,1:Ny)*df2(1:Nx,1:Ny)
         end function e2

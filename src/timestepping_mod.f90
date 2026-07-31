@@ -56,7 +56,7 @@ module timestepping_mod
         real(dp) :: nu1, nu2, nu3, nu_norm, factor, eps
         integer :: i, j
         real(dp) :: eps_diss ! KO-Dissipation Parameter
-        eps_diss = 0.0_dp
+        eps_diss = 0.2_dp
 
         ! Initialise substep arrays
         ! k1(:,:,:,:) = 0.0_dp
@@ -82,31 +82,31 @@ module timestepping_mod
         
         call patches%system%apply_BCs(patches%cgrid,y1)
 
-        ! Check for violations in fluid velocity constraint
+        !### Check for violations in fluid velocity constraint (Only if Evolving Primitives directly!)
         ! If necessary correct by re-scaling fluid components to max prescribed norm = 1.0 - eps
-        eps = 1.0e-13_dp
-        do i = 1, Nx
-            do j = 1, Ny
-            nu1 = y1(i,j,20)
-            nu2 = y1(i,j,21)
-            nu3 = y1(i,j,22)
+        ! eps = 1.0e-13_dp
+        ! do i = 1, Nx
+        !     do j = 1, Ny
+        !     nu1 = y1(i,j,20)
+        !     nu2 = y1(i,j,21)
+        !     nu3 = y1(i,j,22)
 
-            nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
+        !     nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
 
-            if (nu_norm > 1.0_dp - eps) then
+        !     if (nu_norm > 1.0_dp - eps) then
 
-                factor = (1.0_dp - eps) / nu_norm
+        !         factor = (1.0_dp - eps) / nu_norm
 
-                y1(i,j,20) = nu1 * factor
-                y1(i,j,21) = nu2 * factor
-                y1(i,j,22) = nu3 * factor
-            end if
-            end do
-        end do
+        !         y1(i,j,20) = nu1 * factor
+        !         y1(i,j,21) = nu2 * factor
+        !         y1(i,j,22) = nu3 * factor
+        !     end if
+        !     end do
+        ! end do
 
         ! Apply Kreiss-Oliger Dissipation Filter
         ! do k = 1, 25
-        !     if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+        !     ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
         !     y1(:,:,k) = y1(:,:,k) + KO_Diss_Filter(y1(:,:,k),eps_diss)
         ! end do
         
@@ -117,31 +117,31 @@ module timestepping_mod
 
         call patches%system%apply_BCs(patches%cgrid,y2)
 
-        ! Check for violations in fluid velocity constraint
+        !### Check for violations in fluid velocity constraint (Only if Evolving Primitives directly!)
         ! If necessary correct by re-scaling fluid components to max prescribed norm = 1.0 - eps
-        eps = 1.0e-13_dp
-        do i = 1, Nx
-            do j = 1, Ny
-            nu1 = y2(i,j,20)
-            nu2 = y2(i,j,21)
-            nu3 = y2(i,j,22)
+        ! eps = 1.0e-13_dp
+        ! do i = 1, Nx
+        !     do j = 1, Ny
+        !     nu1 = y2(i,j,20)
+        !     nu2 = y2(i,j,21)
+        !     nu3 = y2(i,j,22)
 
-            nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
+        !     nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
 
-            if (nu_norm > 1.0_dp - eps) then
+        !     if (nu_norm > 1.0_dp - eps) then
 
-                factor = (1.0_dp - eps) / nu_norm
+        !         factor = (1.0_dp - eps) / nu_norm
 
-                y2(i,j,20) = nu1 * factor
-                y2(i,j,21) = nu2 * factor
-                y2(i,j,22) = nu3 * factor
-            end if
-            end do
-        end do
+        !         y2(i,j,20) = nu1 * factor
+        !         y2(i,j,21) = nu2 * factor
+        !         y2(i,j,22) = nu3 * factor
+        !     end if
+        !     end do
+        ! end do
 
         ! Apply Kreiss-Oliger Dissipation Filter
         ! do k = 1, 25
-        !     if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+        !     ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
         !     y2(:,:,k) = y2(:,:,k) + KO_Diss_Filter(y2(:,:,k),eps_diss)
         ! end do
 
@@ -151,27 +151,27 @@ module timestepping_mod
  
        call patches%system%apply_BCs(patches%cgrid,y3)
 
-       ! Check for violations in fluid velocity constraint
+       !### Check for violations in fluid velocity constraint (Only if Evolving Primitives directly!)
         ! If necessary correct by re-scaling fluid components to max prescribed norm = 1.0 - eps
-        eps = 1.0e-13_dp
-        do i = 1, Nx
-            do j = 1, Ny
-            nu1 = y3(i,j,20)
-            nu2 = y3(i,j,21)
-            nu3 = y3(i,j,22)
+        ! eps = 1.0e-13_dp
+        ! do i = 1, Nx
+        !     do j = 1, Ny
+        !     nu1 = y3(i,j,20)
+        !     nu2 = y3(i,j,21)
+        !     nu3 = y3(i,j,22)
 
-            nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
+        !     nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
 
-            if (nu_norm > 1.0_dp - eps) then
+        !     if (nu_norm > 1.0_dp - eps) then
 
-                factor = (1.0_dp - eps) / nu_norm
+        !         factor = (1.0_dp - eps) / nu_norm
 
-                y3(i,j,20) = nu1 * factor
-                y3(i,j,21) = nu2 * factor
-                y3(i,j,22) = nu3 * factor
-            end if
-            end do
-        end do
+        !         y3(i,j,20) = nu1 * factor
+        !         y3(i,j,21) = nu2 * factor
+        !         y3(i,j,22) = nu3 * factor
+        !     end if
+        !     end do
+        ! end do
 
        ! Apply Kreiss-Oliger Dissipation Filter
         ! do k = 1, 25
@@ -184,32 +184,34 @@ module timestepping_mod
         y0(:,:,:) = y0(:,:,:) + dt*((1.0_dp/6.0_dp)*k1(:,:,:) + (1.0_dp/3.0_dp)*k2(:,:,:) &
                         + (1.0_dp/3.0_dp)*k3(:,:,:)  + (1.0_dp/6.0_dp)*k4(:,:,:))
 
+        call patches%system%apply_BCs(patches%cgrid,y0)
 
-        ! Check for violations in fluid velocity constraint
+
+        !### Check for violations in fluid velocity constraint (Only if Evolving Primitives directly!)
         ! If necessary correct by re-scaling fluid components to max prescribed norm = 1.0 - eps
-        eps = 1.0e-13_dp
-        do i = 1, Nx
-            do j = 1, Ny
-            nu1 = y0(i,j,20)
-            nu2 = y0(i,j,21)
-            nu3 = y0(i,j,22)
+        ! eps = 1.0e-13_dp
+        ! do i = 1, Nx
+        !     do j = 1, Ny
+        !     nu1 = y0(i,j,20)
+        !     nu2 = y0(i,j,21)
+        !     nu3 = y0(i,j,22)
 
-            nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
+        !     nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
 
-            if (nu_norm > 1.0_dp - eps) then
+        !     if (nu_norm > 1.0_dp - eps) then
 
-                factor = (1.0_dp - eps) / nu_norm
+        !         factor = (1.0_dp - eps) / nu_norm
 
-                y0(i,j,20) = nu1 * factor
-                y0(i,j,21) = nu2 * factor
-                y0(i,j,22) = nu3 * factor
-            end if
-            end do
-        end do
+        !         y0(i,j,20) = nu1 * factor
+        !         y0(i,j,21) = nu2 * factor
+        !         y0(i,j,22) = nu3 * factor
+        !     end if
+        !     end do
+        ! end do
                         
 
         ! Apply Kreiss-Oliger Dissipation Filter
-        do k = 1, 25
+        do k = 1, 17
             ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
             ! if ((k >22)) cycle ! Skip gauge variables
             y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
@@ -237,8 +239,9 @@ module timestepping_mod
         ! real(dp) :: y1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar), & 
         !             y2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar)
         integer :: p 
-        real(dp) :: nu1, nu2, nu3, nu_norm, factor, eps
-        integer :: i, j
+        real(dp) :: nu1, nu2, nu3, nu_norm, factor, eps_diss
+        integer :: i, j, k
+        eps_diss = 0.2_dp
 
         ! Initialise substep arrays
         k1(:,:,:) = 0.0_dp
@@ -260,27 +263,27 @@ module timestepping_mod
 
        call patches%system%apply_BCs(patches%cgrid,y1)
 
-       ! Check for violations in fluid velocity constraint
+        !### Check for violations in fluid velocity constraint (Only if Evolving Primitives directly!)
         ! If necessary correct by re-scaling fluid components to max prescribed norm = 1.0 - eps
-        eps = 1.0e-13_dp
-        do i = 1, Nx
-            do j = 1, Ny
-            nu1 = y1(i,j,20)
-            nu2 = y1(i,j,21)
-            nu3 = y1(i,j,22)
+        ! eps = 1.0e-13_dp
+        ! do i = 1, Nx
+        !     do j = 1, Ny
+        !     nu1 = y1(i,j,20)
+        !     nu2 = y1(i,j,21)
+        !     nu3 = y1(i,j,22)
 
-            nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
+        !     nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
 
-            if (nu_norm > 1.0_dp - eps) then
+        !     if (nu_norm > 1.0_dp - eps) then
 
-                factor = (1.0_dp - eps) / nu_norm
+        !         factor = (1.0_dp - eps) / nu_norm
 
-                y1(i,j,20) = nu1 * factor
-                y1(i,j,21) = nu2 * factor
-                y1(i,j,22) = nu3 * factor
-            end if
-            end do
-        end do
+        !         y1(i,j,20) = nu1 * factor
+        !         y1(i,j,21) = nu2 * factor
+        !         y1(i,j,22) = nu3 * factor
+        !     end if
+        !     end do
+        ! end do
         
         ! Step 2
         call patches%system%compute_rhs(t0+dt,y1(:,:,:),patches%cgrid,k2(:,:,:))
@@ -288,54 +291,63 @@ module timestepping_mod
 
         call patches%system%apply_BCs(patches%cgrid,y2)
 
-        ! Check for violations in fluid velocity constraint
+        !### Check for violations in fluid velocity constraint (Only if Evolving Primitives directly!)
         ! If necessary correct by re-scaling fluid components to max prescribed norm = 1.0 - eps
-        eps = 1.0e-13_dp
-        do i = 1, Nx
-            do j = 1, Ny
-            nu1 = y2(i,j,20)
-            nu2 = y2(i,j,21)
-            nu3 = y2(i,j,22)
+        ! eps = 1.0e-13_dp
+        ! do i = 1, Nx
+        !     do j = 1, Ny
+        !     nu1 = y2(i,j,20)
+        !     nu2 = y2(i,j,21)
+        !     nu3 = y2(i,j,22)
 
-            nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
+        !     nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
 
-            if (nu_norm > 1.0_dp - eps) then
+        !     if (nu_norm > 1.0_dp - eps) then
 
-                factor = (1.0_dp - eps) / nu_norm
+        !         factor = (1.0_dp - eps) / nu_norm
 
-                y2(i,j,20) = nu1 * factor
-                y2(i,j,21) = nu2 * factor
-                y2(i,j,22) = nu3 * factor
-            end if
-            end do
-        end do
+        !         y2(i,j,20) = nu1 * factor
+        !         y2(i,j,21) = nu2 * factor
+        !         y2(i,j,22) = nu3 * factor
+        !     end if
+        !     end do
+        ! end do
 
         ! Step 3
         call patches%system%compute_rhs(t0+0.5_dp*dt,y2(:,:,:),patches%cgrid,k3(:,:,:))
         y0(:,:,:) = y0(:,:,:) + dt*((1.0_dp/6.0_dp)*k1(:,:,:) + (1.0_dp/6.0_dp)*k2(:,:,:) &
                         + (2.0_dp/3.0_dp)*k3(:,:,:))
 
+        call patches%system%apply_BCs(patches%cgrid,y0)
 
-        ! Check for violations in fluid velocity constraint
+
+        !### Check for violations in fluid velocity constraint (Only if Evolving Primitives directly!)
         ! If necessary correct by re-scaling fluid components to max prescribed norm = 1.0 - eps
-        eps = 1.0e-13_dp
-        do i = 1, Nx
-            do j = 1, Ny
-            nu1 = y0(i,j,20)
-            nu2 = y0(i,j,21)
-            nu3 = y0(i,j,22)
+        ! eps = 1.0e-13_dp
+        ! do i = 1, Nx
+        !     do j = 1, Ny
+        !     nu1 = y0(i,j,20)
+        !     nu2 = y0(i,j,21)
+        !     nu3 = y0(i,j,22)
 
-            nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
+        !     nu_norm = sqrt(nu1*nu1 + nu2*nu2 + nu3*nu3)
 
-            if (nu_norm > 1.0_dp - eps) then
+        !     if (nu_norm > 1.0_dp - eps) then
 
-                factor = (1.0_dp - eps) / nu_norm
+        !         factor = (1.0_dp - eps) / nu_norm
 
-                y0(i,j,20) = nu1 * factor
-                y0(i,j,21) = nu2 * factor
-                y0(i,j,22) = nu3 * factor
-            end if
-            end do
+        !         y0(i,j,20) = nu1 * factor
+        !         y0(i,j,21) = nu2 * factor
+        !         y0(i,j,22) = nu3 * factor
+        !     end if
+        !     end do
+        ! end do
+
+        ! Apply Kreiss-Oliger Dissipation Filter
+        do k = 1, 17
+            ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+            ! if ((k >22)) cycle ! Skip gauge variables
+            y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
         end do
 
 
@@ -360,10 +372,10 @@ module timestepping_mod
 
         du = 0.0_dp
 
-        du(1:Nx,1:Nx) = (eps/64.0_dp)*( (1.0_dp*u(-2:Nx-3,1:Nx) - 6.0_dp*u(-1:Nx-2,1:Nx) + 15.0_dp*u(0:Nx-1,1:Nx) - 20.0_dp*u(1:Nx,1:Nx) &
-                        + 15.0_dp*u(2:Nx+1,1:Nx) - 6.0_dp*u(3:Nx+2,1:Nx) + 1.0_dp*u(4:Nx+3,1:Nx)) &
-                        + (1.0_dp*u(1:Nx,-2:Nx-3) - 6.0_dp*u(1:Nx,-1:Nx-2) + 15.0_dp*u(1:Nx,0:Nx-1) - 20.0_dp*u(1:Nx,1:Nx) &
-                        + 15.0_dp*u(1:Nx,2:Nx+1) - 6.0_dp*u(1:Nx,3:Nx+2) + 1.0_dp*u(1:Nx,4:Nx+3)) )
+        du(1:Nx,1:Ny) = (eps/64.0_dp)*( (1.0_dp*u(-2:Nx-3,1:Ny) - 6.0_dp*u(-1:Nx-2,1:Ny) + 15.0_dp*u(0:Nx-1,1:Ny) - 20.0_dp*u(1:Nx,1:Ny) &
+                        + 15.0_dp*u(2:Nx+1,1:Ny) - 6.0_dp*u(3:Nx+2,1:Ny) + 1.0_dp*u(4:Nx+3,1:Ny)) &
+                        + (1.0_dp*u(1:Nx,-2:Ny-3) - 6.0_dp*u(1:Nx,-1:Ny-2) + 15.0_dp*u(1:Nx,0:Ny-1) - 20.0_dp*u(1:Nx,1:Ny) &
+                        + 15.0_dp*u(1:Nx,2:Ny+1) - 6.0_dp*u(1:Nx,3:Ny+2) + 1.0_dp*u(1:Nx,4:Ny+3)) )
 
 
 

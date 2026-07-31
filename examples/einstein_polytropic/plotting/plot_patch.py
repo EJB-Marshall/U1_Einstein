@@ -9,7 +9,7 @@ from scipy.integrate import cumulative_trapezoid
 
 ### Load HDF File
 # Output_1 = h5py.File('../HDF_Files/PSearch_K0p95/PSearch_N400_K0p95_Lmbda1_eps1p000e-05.hdf5', 'r')
-Output_1 = h5py.File('../HDF_Files/test_run.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/test_N100_K0p2_nparam5p0_eps1e-2.hdf5', 'r')
 
 # Load solution data
 soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -67,10 +67,10 @@ udot1 = soln[:,23,:,:]
 udot2 = soln[:,24,:,:]
 
 # H value if CMC slicing used:
-tau = np.exp(-3/4*t)
+# tau = np.exp(-3/4*t)
 # tau = 1/(t**2)
-for i in range(np.shape(t)[0]):
-    H[i,:,:] = 1/3*tau[i]
+# for i in range(np.shape(t)[0]):
+#     H[i,:,:] = 1/3*tau[i]
 
 
 #--------------------------------------------
@@ -669,19 +669,19 @@ i = -1
 #-----------------------------------
 # 3D Plot Animation
 #-----------------------------------
-# var = 14
-# fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
-# skip = 1
-# for i in range(0,np.shape(t)[0],1):
+var = 14
+fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+skip = 1
+for i in range(0,np.shape(t)[0],1):
 
     
-#         CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],H[i,::skip,::skip], cmap=cm.coolwarm)
-#         # plt.colorbar()
-#         # ax.set_zlim(-0.1,0.1)
-#         plt.draw()
-#         plt.title(t[i])
-#         plt.pause(0.05)
-#         ax.cla()
+        CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],T_00[i,::skip,::skip], cmap=cm.coolwarm)
+        # plt.colorbar()
+        # ax.set_zlim(-0.1,0.1)
+        plt.draw()
+        plt.title(t[i])
+        plt.pause(0.05)
+        ax.cla()
 
 
 

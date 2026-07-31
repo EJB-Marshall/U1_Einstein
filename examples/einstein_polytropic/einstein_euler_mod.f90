@@ -520,7 +520,7 @@ module einstein_euler_mod
                 char_speed_x(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus),&
                                         abs(lam1_minus), abs(lam2_minus), abs(lam3_minus))
 
-                char_speed_x_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus), &
+                char_speed_x_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus),&
                                             abs(lam1_minus), abs(lam2_minus), abs(lam3_minus), abs(lam4_minus))
 
                 ! char_speed_x_total(i,j) = max(abs(lam4_plus), abs(lam4_minus))
@@ -555,7 +555,7 @@ module einstein_euler_mod
         real(dp) :: alpha_plus, e11_plus, e12_plus, e21_plus, e22_plus
         real(dp) :: alpha_minus, e11_minus, e12_minus, e21_minus, e22_minus
         real(dp) :: cs2_plus, cs2_minus
-        real(dp) :: lam1_plus, lam2_plus, lam3_plus, lam4_plus, lam5_plus, lam1_minus, lam2_minus, lam3_minus, lam4_minus, lam5_minus
+        real(dp) :: lam1_plus, lam2_plus, lam3_plus, lam4_plus, lam1_minus, lam2_minus, lam3_minus, lam4_minus
         integer :: i, j, Nx, Ny, Ngz
 
 
@@ -609,7 +609,6 @@ module einstein_euler_mod
 
                 ! Gravitational Characteristic Speeds
                 lam4_plus = alpha_plus*sqrt(e12_plus**2 + e22_plus**2) 
-                lam5_plus = alpha_plus*sqrt(e11_plus**2 + e21_plus**2) 
 
 
                 ! Euler lambda 1
@@ -627,14 +626,13 @@ module einstein_euler_mod
 
                 ! Gravitational Characteristic Speeds
                 lam4_minus = alpha_minus*sqrt(e12_minus**2 + e22_minus**2) 
-                lam5_minus = alpha_minus*sqrt(e11_minus**2 + e21_minus**2) 
                    
                 ! ! Compute the largest value of the characteristic speeds at each cell
                 char_speed_y(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus),&
                                         abs(lam1_minus), abs(lam2_minus), abs(lam3_minus))
 
-                char_speed_y_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus), abs(lam5_plus),&
-                                            abs(lam1_minus), abs(lam2_minus), abs(lam3_minus), abs(lam4_minus),abs(lam5_minus))
+                char_speed_y_total(i,j) = max(abs(lam1_plus), abs(lam2_plus), abs(lam3_plus), abs(lam4_plus),&
+                                            abs(lam1_minus), abs(lam2_minus), abs(lam3_minus), abs(lam4_minus))
 
 
                 ! char_speed_y_total(i,j) = max(abs(lam4_plus), abs(lam4_minus))
@@ -645,7 +643,7 @@ module einstein_euler_mod
         end do
                 
         ! Compute the largest value of the characteristic speeds over the *entire* domain
-        this%CS_y = maxval(char_speed_y_total(0:Nx,1:Ny))
+        this%CS_y = maxval(char_speed_y_total(1:Nx,0:Ny))
         this%CS_y = max(this%CS_y, 1.0e-12_dp) ! Make sure CS_y doesn't return zero
 
         ! print *, "CS_y = ", this%CS_y
@@ -940,18 +938,29 @@ module einstein_euler_mod
         !# Gauge Quantities
         !#---------------------------------------
         Omega3 = 0.0_dp
-        ! alpha = 1.0_dp
-        ! udot1 = 0.0_dp
-        ! udot2 = 0.0_dp
+        alpha = 1.0_dp
+        udot1 = 0.0_dp
+        udot2 = 0.0_dp
 
         !------- CMC Slicing -------
 
         alpha = this%lapse
         ! H = 1.0_dp/3.0_dp*exp(-t)
-        H = 1.0_dp/3.0_dp*exp(-3.0_dp*t/4.0_dp)
+        ! H = 1.0_dp/3.0_dp*exp(-3.0_dp*t/4.0_dp)
         ! H = 1.0_dp/(3.0_dp*t**2)
-        udot1 = alpha**(-1)*e1(alpha)
-        udot2 = alpha**(-1)*e2(alpha)
+        ! udot1(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e1(alpha) ! e1 function only applies to interior point!
+        ! udot2(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e2(alpha)
+
+        ! Update Boundaries
+        ! udot1(Nx+1:Nx+Ngz,:) = udot1(1:Ngz,:)
+        ! udot1(:,Ny+1:Ny+Ngz) = udot1(:,1:Ngz)
+        ! udot1(1-Ngz:0,:)     = udot1(Nx-Ngz+1:Nx,:)
+        ! udot1(:,1-Ngz:0)     = udot1(:,Ny-Ngz+1:Ny)
+
+        ! udot2(Nx+1:Nx+Ngz,:) = udot2(1:Ngz,:)
+        ! udot2(:,Ny+1:Ny+Ngz) = udot2(:,1:Ngz)
+        ! udot2(1-Ngz:0,:)     = udot2(Nx-Ngz+1:Nx,:)
+        ! udot2(:,1-Ngz:0)     = udot2(:,Ny-Ngz+1:Ny)
 
         !----------------------------------------
 
@@ -1349,10 +1358,10 @@ module einstein_euler_mod
         call linear_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
         ! call WENO5_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
 
-        ! call primitive_to_conserved(this,prims_plus_x,cons_plus_x)
-        ! call primitive_to_conserved(this,prims_minus_x,cons_minus_x)
-        ! call primitive_to_conserved(this,prims_plus_y,cons_plus_y)
-        ! call primitive_to_conserved(this,prims_minus_y,cons_minus_y)
+        ! call primitive_to_conserved(this,cgrid,prims_plus_x,cons_plus_x)
+        ! call primitive_to_conserved(this,cgrid,prims_minus_x,cons_minus_x)
+        ! call primitive_to_conserved(this,cgrid,prims_plus_y,cons_plus_y)
+        ! call primitive_to_conserved(this,cgrid,prims_minus_y,cons_minus_y)
 
 
 
@@ -1360,18 +1369,29 @@ module einstein_euler_mod
         !# Gauge Quantities
         !#---------------------------------------
         Omega3 = 0.0_dp
-        ! alpha = 1.0_dp
-        ! udot1 = 0.0_dp
-        ! udot2 = 0.0_dp
+        alpha = 1.0_dp
+        udot1 = 0.0_dp
+        udot2 = 0.0_dp
 
         !------- CMC Slicing -------
 
-        call compute_CMC_lapse(this,t,cgrid,u,prims,alpha)
+        ! call compute_CMC_lapse(this,t,cgrid,u,prims,alpha)
         ! H = 1.0_dp/3.0_dp*exp(-t)
-        H = 1.0_dp/3.0_dp*exp(-3.0_dp*t/4.0_dp)
+        ! H = 1.0_dp/3.0_dp*exp(-3.0_dp*t/4.0_dp)
         ! H = 1.0_dp/(3.0_dp*t**2)
-        udot1 = alpha**(-1)*e1(alpha)
-        udot2 = alpha**(-1)*e2(alpha)
+        ! udot1(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e1(alpha) ! e1 function only applies to interior point!
+        ! udot2(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e2(alpha)
+
+        ! Update Boundaries
+        ! udot1(Nx+1:Nx+Ngz,:) = udot1(1:Ngz,:)
+        ! udot1(:,Ny+1:Ny+Ngz) = udot1(:,1:Ngz)
+        ! udot1(1-Ngz:0,:)     = udot1(Nx-Ngz+1:Nx,:)
+        ! udot1(:,1-Ngz:0)     = udot1(:,Ny-Ngz+1:Ny)
+
+        ! udot2(Nx+1:Nx+Ngz,:) = udot2(1:Ngz,:)
+        ! udot2(:,Ny+1:Ny+Ngz) = udot2(:,1:Ngz)
+        ! udot2(1-Ngz:0,:)     = udot2(Nx-Ngz+1:Nx,:)
+        ! udot2(:,1-Ngz:0)     = udot2(:,Ny-Ngz+1:Ny)
 
 
         !#-------------------------------------------------------
@@ -1432,9 +1452,9 @@ module einstein_euler_mod
         !# Compute Fluid Fluxes
         !#---------------------------------------
 
-        ! call compute_fluid_flux_F1(this,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
+        ! call compute_fluid_flux_F1(this,cgrid,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
 
-        ! call compute_fluid_flux_F2(this,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
+        ! call compute_fluid_flux_F2(this,cgrid,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
 
         
         ! call local_lax_friedrichs(cgrid,4,flux_F1_plus,flux_F1_minus,cons_plus_x,cons_minus_x,char_speed_x,flux_F1)
@@ -1536,16 +1556,16 @@ module einstein_euler_mod
 
 
         ! T^{00}
-        dudt(1:Nx,1:Ny,19) = alpha(1:Nx,1:Ny)*(-e1(T_01) - e2(T_02) + sources(1:Nx,1:Ny,19))
+        dudt(1:Nx,1:Ny,19) = -e1(alpha*T_01) - e2(alpha*T_02) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,19)
 
         ! T^{01}
-        dudt(1:Nx,1:Ny,20) = alpha(1:Nx,1:Ny)*(-e1(T_11) - e2(T_12) + sources(1:Nx,1:Ny,20))
+        dudt(1:Nx,1:Ny,20) = -e1(alpha*T_11) - e2(alpha*T_12) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,20)
 
         ! T^{02}
-        dudt(1:Nx,1:Ny,21) = alpha(1:Nx,1:Ny)*(-e1(T_12) - e2(T_22) + sources(1:Nx,1:Ny,21))
+        dudt(1:Nx,1:Ny,21) = -e1(alpha*T_12) - e2(alpha*T_22) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,21)
 
         ! T^{03}
-        dudt(1:Nx,1:Ny,22) = alpha(1:Nx,1:Ny)*(-e1(T_13) - e2(T_23) + sources(1:Nx,1:Ny,22))
+        dudt(1:Nx,1:Ny,22) = -e1(alpha*T_13) - e2(alpha*T_23) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,22)
 
 
         ! --------- Vacuum Test ---------

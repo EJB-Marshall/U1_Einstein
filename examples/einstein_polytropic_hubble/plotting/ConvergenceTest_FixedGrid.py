@@ -269,14 +269,13 @@ def constraint_eval(soln,lmbda,K,dx,t):
     sigma3 = soln[:,11,:,:]
     ahat1 = soln[:,12,:,:]
     ahat2 = soln[:,13,:,:]
-    H = soln[:,14,:,:]
-    nhat = soln[:,15,:,:]
-    n_plus = soln[:,16,:,:]
-    n_times = soln[:,17,:,:]
-    T_00 = soln[:,18,:,:] # Matter with both indices down!
-    T_01 = -soln[:,19,:,:]
-    T_02 = -soln[:,20,:,:]
-    T_03 = -soln[:,21,:,:]
+    nhat = soln[:,14,:,:]
+    n_plus = soln[:,15,:,:]
+    n_times = soln[:,16,:,:]
+    T_00 = soln[:,17,:,:] # Matter with both indices down!
+    T_01 = -soln[:,18,:,:]
+    T_02 = -soln[:,19,:,:]
+    T_03 = -soln[:,20,:,:]
 
     # nu_norm = nu1**2 + nu2**2 + nu3**2
     # T_00_Fluid = np.exp(zeta)
@@ -364,13 +363,13 @@ dx_list = []
 N_list = []
 
 
-file_names = ['Convergence_N50_K0p2_nparam5p0_eps1e-2.hdf5','Convergence_N100_K0p2_nparam5p0_eps1e-2.hdf5','Convergence_N200_K0p2_nparam5p0_eps1e-2.hdf5','Convergence_N400_K0p2_nparam5p0_eps1e-2.hdf5']
+file_names = ['test_N25_K0p3_nparam5p0_eps1e-3.hdf5','test_N50_K0p3_nparam5p0_eps1e-3.hdf5','test_N100_K0p3_nparam5p0_eps1e-3.hdf5','test_N200_K0p3_nparam5p0_eps1e-3.hdf5']
 
 for k in range(len(file_names)):
     Output = h5py.File('../HDF_Files/'+file_names[k], 'r')
 
-    time = 100
-    Var = 18
+    time = 19
+    Var = 12
 
     # Load solution data
     soln = Output['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -395,13 +394,13 @@ for k in range(len(file_names)):
 
     print(t[time])
 
-    C_M1, C_M2, C_M3, C_H, C1_112, C1_122,\
-          C1_132, C1_133, C1_233, C4 = constraint_eval(soln,lmbda,K,dx,t)
-    l2norm = computel2norm(C1_233,dx)
+    # C_M1, C_M2, C_M3, C_H, C1_112, C1_122,\
+    #       C1_132, C1_133, C1_233, C4 = constraint_eval(soln,lmbda,K,dx,t)
+    # l2norm = computel2norm(C1_233,dx)
     # l2norm = compute_integral_abs(C4,dx)
 
     t_list.append(t)
-    norm_list.append(l2norm)
+    # norm_list.append(l2norm)
     # grid_list.append(grid)
     convergence_list.append(soln[time,Var,:,:])
     convergence_arrays.append(soln[:,Var,:,:])
@@ -425,39 +424,24 @@ plt.rc('font', size=16)
 
 
 
-plt.figure(1)
-plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$50$')
-plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$100$')
-plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$200$')
-plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$400$')
-# plt.plot(t_list[0],norm_list[0],label=r'$50$')
-# plt.plot(t_list[1],norm_list[1],label=r'$100$')
-# plt.plot(t_list[2],norm_list[2],label=r'$200$')
-# plt.plot(t_list[3],norm_list[3],label=r'$400$')
-# plt.plot(t_list[5],np.log2(norm_list[5]),label=r'$6400$')
-# plt.plot(t_list[3],np.max(np.log(np.abs(E11)),axis=1),label='E11')
-# plt.plot(t_list[3],np.max(tau_log,axis=1),label='T^00')
-# plt.plot(t_list[4],np.log2(norm_list[4]),label=r'$3200$')
-plt.xlabel(r'$t$')
-plt.ylabel(r'$\log_{2}\|C_{H}\|_{2}$')
-# plt.ylabel(r'$| C_{4}|$')
-# plt.ylim(-1e-14,1e-14)
-# plt.yscale('log')
-plt.legend()
-# plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)
-plt.tight_layout()
-# plt.yscale("log")
-# plt.ylim([10**(-15),1])
-# print(t_original[time])
-plt.show()
-
-
-# plt.figure(2)
-# plt.plot(t_list[0],np.log2(computel2norm(convergence_arrays[0][:]-avg_high_res[-1][:],dx_list[0])),label=r'$50$')
-# plt.plot(t_list[1],np.log2(computel2norm(convergence_arrays[1][:]-avg_high_res[-2][:],dx_list[0])),label=r'$100$')
-# plt.plot(t_list[2],np.log2(computel2norm(convergence_arrays[2][:]-avg_high_res[-3][:],dx_list[0])),label=r'$200$')
+# plt.figure(1)
+# plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$50$')
+# plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$100$')
+# plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$200$')
+# plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$400$')
+# # plt.plot(t_list[0],norm_list[0],label=r'$50$')
+# # plt.plot(t_list[1],norm_list[1],label=r'$100$')
+# # plt.plot(t_list[2],norm_list[2],label=r'$200$')
+# # plt.plot(t_list[3],norm_list[3],label=r'$400$')
+# # plt.plot(t_list[5],np.log2(norm_list[5]),label=r'$6400$')
+# # plt.plot(t_list[3],np.max(np.log(np.abs(E11)),axis=1),label='E11')
+# # plt.plot(t_list[3],np.max(tau_log,axis=1),label='T^00')
+# # plt.plot(t_list[4],np.log2(norm_list[4]),label=r'$3200$')
 # plt.xlabel(r'$t$')
-# plt.ylabel(r'$\log_{2}\|\Delta\|_{2}$')
+# plt.ylabel(r'$\log_{2}\|C_{H}\|_{2}$')
+# # plt.ylabel(r'$| C_{4}|$')
+# # plt.ylim(-1e-14,1e-14)
+# # plt.yscale('log')
 # plt.legend()
 # # plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)
 # plt.tight_layout()
@@ -465,6 +449,21 @@ plt.show()
 # # plt.ylim([10**(-15),1])
 # # print(t_original[time])
 # plt.show()
+
+
+plt.figure(2)
+plt.plot(t_list[0],np.log2(computel2norm(convergence_arrays[0][:]-avg_high_res[-1][:],dx_list[0])),label=r'$50$')
+plt.plot(t_list[1],np.log2(computel2norm(convergence_arrays[1][:]-avg_high_res[-2][:],dx_list[0])),label=r'$100$')
+plt.plot(t_list[2],np.log2(computel2norm(convergence_arrays[2][:]-avg_high_res[-3][:],dx_list[0])),label=r'$200$')
+plt.xlabel(r'$t$')
+plt.ylabel(r'$\log_{2}\|\Delta\|_{2}$')
+plt.legend()
+# plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)
+plt.tight_layout()
+# plt.yscale("log")
+# plt.ylim([10**(-15),1])
+# print(t_original[time])
+plt.show()
 
 
 

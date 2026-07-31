@@ -60,8 +60,8 @@ module einstein_euler_initial_data_mod
         ! Set initial values for n, sigma, H, zeta, nu^{A}
 
         !------------------- Initial Data for Spatially Homogeneous Perturbations -----------------------
-        ! H = a1
-        H = 1.0_dp/3.0_dp*exp(-3.0_dp*1.0_dp/4.0_dp) ! CMC Slicing 3*H = exp(-t)
+        H = a1
+        ! H = 1.0_dp/3.0_dp*exp(-3.0_dp*1.0_dp/4.0_dp) ! CMC Slicing 3*H = exp(-t)
         ! H = 1.0_dp/3.0_dp ! CMC Slicing 3*H = 1/(t^2)
         ! rho = 3.0_dp*a1**2 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
         rho = 3.0_dp*H**2 + eps*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
