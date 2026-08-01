@@ -117,19 +117,19 @@ def Dx3(f,dx,direc):
     
     return df
 
-def e1(f,e11,e12,dx):
+def e1(f,E11,E12,dx):
 
     df = np.zeros_like(f)
 
-    df = e11*Dx(f,dx,1) + e12*Dx(f,dx,2)
+    df = E11*Dx(f,dx,1) + E12*Dx(f,dx,2)
 
     return df
 
-def e2(f,e21,e22,dx):
+def e2(f,E21,E22,dx):
 
     df = np.zeros_like(f)
 
-    df = e21*Dx(f,dx,1) + e22*Dx(f,dx,2)
+    df = E21*Dx(f,dx,1) + E22*Dx(f,dx,2)
 
     return df
 
@@ -255,34 +255,34 @@ def restrict_grid(soln,num_grids):
 
 def constraint_eval(soln,lmbda,K,dx,t):
 
-    e11 = soln[:,0,:,:]
-    e12 = soln[:,1,:,:]
-    e13 = soln[:,2,:,:]
-    e21 = soln[:,3,:,:]
-    e22 = soln[:,4,:,:]
-    e23 = soln[:,5,:,:]
-    e33 = soln[:,6,:,:]
-    sigma_plus = soln[:,7,:,:]
-    sigma_minus = soln[:,8,:,:]
-    sigma_times = soln[:,9,:,:]
-    sigma2 = soln[:,10,:,:]
-    sigma3 = soln[:,11,:,:]
-    ahat1 = soln[:,12,:,:]
-    ahat2 = soln[:,13,:,:]
-    nhat = soln[:,14,:,:]
-    n_plus = soln[:,15,:,:]
-    n_times = soln[:,16,:,:]
-    T_00 = soln[:,17,:,:] # Matter with both indices down!
-    T_01 = -soln[:,18,:,:]
-    T_02 = -soln[:,19,:,:]
-    T_03 = -soln[:,20,:,:]
+    E11 = soln[:,0,:,:]
+    E12 = soln[:,1,:,:]
+    E13 = soln[:,2,:,:]
+    E21 = soln[:,3,:,:]
+    E22 = soln[:,4,:,:]
+    E23 = soln[:,5,:,:]
+    E33 = soln[:,6,:,:]
+    Sigma_plus = soln[:,7,:,:]
+    Sigma_minus = soln[:,8,:,:]
+    Sigma_times = soln[:,9,:,:]
+    Sigma2 = soln[:,10,:,:]
+    Sigma3 = soln[:,11,:,:]
+    Ahat1 = soln[:,12,:,:]
+    Ahat2 = soln[:,13,:,:]
+    Nhat = soln[:,14,:,:]
+    N_plus = soln[:,15,:,:]
+    N_times = soln[:,16,:,:]
+    T_00_tilde = soln[:,17,:,:] # Matter with both indices down!
+    T_01_tilde = -soln[:,18,:,:]
+    T_02_tilde = -soln[:,19,:,:]
+    T_03_tilde = -soln[:,20,:,:]
 
     # nu_norm = nu1**2 + nu2**2 + nu3**2
     # T_00_Fluid = np.exp(zeta)
-    # T_00 = T_00_Fluid + lmbda
-    # T_01 = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu1
-    # T_02 = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu2
-    # T_03 = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu3
+    # T_00_tilde = T_00_Fluid + lmbda
+    # T_01_tilde = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu1
+    # T_02_tilde = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu2
+    # T_03_tilde = -((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu3
     # T_11 = ((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu1*nu1 + ((K*(1.0- nu_norm)*T_00_Fluid))/(1.0+ K*nu_norm) - lmbda
     # T_12 = ((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu1*nu2 
     # T_13 = ((1.0+ K)*T_00_Fluid )/(1.0+ K*nu_norm)*nu1*nu3
@@ -292,57 +292,57 @@ def constraint_eval(soln,lmbda,K,dx,t):
 
 
     ### Vacuum Test with Cosmological Constant
-    # T_00 = lmbda + 0.0*e11
-    # T_01 = 0.0*e11
-    # T_02 = 0.0*e11
-    # T_03 = 0.0*e11
+    # T_00_tilde = lmbda + 0.0*E11
+    # T_01_tilde = 0.0*E11
+    # T_02_tilde = 0.0*E11
+    # T_03_tilde = 0.0*E11
 
 
 
-    C_M1 = np.zeros_like(e11)
-    C_M2 = np.zeros_like(e11)
-    C_M3 = np.zeros_like(e11)
-    C_H = np.zeros_like(e11)
-    C1_112 = np.zeros_like(e11)
-    C1_122 = np.zeros_like(e11)
-    C1_132 = np.zeros_like(e11)
-    C1_133 = np.zeros_like(e11)
-    C1_233 = np.zeros_like(e11)
-    C4 = np.zeros_like(e11)
+    C_M1 = np.zeros_like(E11)
+    C_M2 = np.zeros_like(E11)
+    C_M3 = np.zeros_like(E11)
+    C_H = np.zeros_like(E11)
+    C1_112 = np.zeros_like(E11)
+    C1_122 = np.zeros_like(E11)
+    C1_132 = np.zeros_like(E11)
+    C1_133 = np.zeros_like(E11)
+    C1_233 = np.zeros_like(E11)
+    C4 = np.zeros_like(E11)
 
 
     for i in range(np.shape(t)[0]):
 
-        C1_112[i,:,:] = e1(e21[i,:,:],e11[i,:,:],e12[i,:,:],dx) - e2(e11[i,:,:],e21[i,:,:],e22[i,:,:],dx) - np.sqrt(3)*ahat1[i,:,:]*e21[i,:,:] + np.sqrt(3)*ahat2[i,:,:]*e11[i,:,:] \
-                        - np.sqrt(3)*(nhat[i,:,:]*e11[i,:,:] + n_times[i,:,:]*e21[i,:,:])
+        C1_112[i,:,:] = e1(E21[i,:,:],E11[i,:,:],E12[i,:,:],dx) - e2(E11[i,:,:],E21[i,:,:],E22[i,:,:],dx) - np.sqrt(3)*Ahat1[i,:,:]*E21[i,:,:] + np.sqrt(3)*Ahat2[i,:,:]*E11[i,:,:] \
+                        - np.sqrt(3)*(Nhat[i,:,:]*E11[i,:,:] + N_times[i,:,:]*E21[i,:,:])
 
-        C1_122[i,:,:] = e1(e22[i,:,:],e11[i,:,:],e12[i,:,:],dx) - e2(e12[i,:,:],e21[i,:,:],e22[i,:,:],dx) - np.sqrt(3)*ahat1[i,:,:]*e22[i,:,:] + np.sqrt(3)*ahat2[i,:,:]*e12[i,:,:] \
-                        - np.sqrt(3)*(nhat[i,:,:]*e12[i,:,:] + n_times[i,:,:]*e22[i,:,:])
+        C1_122[i,:,:] = e1(E22[i,:,:],E11[i,:,:],E12[i,:,:],dx) - e2(E12[i,:,:],E21[i,:,:],E22[i,:,:],dx) - np.sqrt(3)*Ahat1[i,:,:]*E22[i,:,:] + np.sqrt(3)*Ahat2[i,:,:]*E12[i,:,:] \
+                        - np.sqrt(3)*(Nhat[i,:,:]*E12[i,:,:] + N_times[i,:,:]*E22[i,:,:])
 
-        C1_132[i,:,:] = e1(e23[i,:,:],e11[i,:,:],e12[i,:,:],dx) - e2(e13[i,:,:],e21[i,:,:],e22[i,:,:],dx) - np.sqrt(3)*ahat1[i,:,:]*e23[i,:,:] + np.sqrt(3)*ahat2[i,:,:]*e13[i,:,:] \
-                        - np.sqrt(3)*(nhat[i,:,:]*e13[i,:,:] + n_times[i,:,:]*e23[i,:,:] + 2*n_plus[i,:,:]*e33[i,:,:])
+        C1_132[i,:,:] = e1(E23[i,:,:],E11[i,:,:],E12[i,:,:],dx) - e2(E13[i,:,:],E21[i,:,:],E22[i,:,:],dx) - np.sqrt(3)*Ahat1[i,:,:]*E23[i,:,:] + np.sqrt(3)*Ahat2[i,:,:]*E13[i,:,:] \
+                        - np.sqrt(3)*(Nhat[i,:,:]*E13[i,:,:] + N_times[i,:,:]*E23[i,:,:] + 2*N_plus[i,:,:]*E33[i,:,:])
 
-        C1_133[i,:,:] = e1(e33[i,:,:],e11[i,:,:],e12[i,:,:],dx) - np.sqrt(3)*ahat1[i,:,:]*e33[i,:,:] + np.sqrt(3)*n_times[i,:,:]*e33[i,:,:]
+        C1_133[i,:,:] = e1(E33[i,:,:],E11[i,:,:],E12[i,:,:],dx) - np.sqrt(3)*Ahat1[i,:,:]*E33[i,:,:] + np.sqrt(3)*N_times[i,:,:]*E33[i,:,:]
 
-        C1_233[i,:,:] = e2(e33[i,:,:],e21[i,:,:],e22[i,:,:],dx) - np.sqrt(3)*ahat2[i,:,:]*e33[i,:,:] - np.sqrt(3)*nhat[i,:,:]*e33[i,:,:]
+        C1_233[i,:,:] = e2(E33[i,:,:],E21[i,:,:],E22[i,:,:],dx) - np.sqrt(3)*Ahat2[i,:,:]*E33[i,:,:] - np.sqrt(3)*Nhat[i,:,:]*E33[i,:,:]
 
-        C4[i,:,:] = (-2*np.sqrt(3)*n_plus[i,:,:]*e33[i,:,:])/(e11[i,:,:]*e22[i,:,:] - e12[i,:,:]*e21[i,:,:])
+        C4[i,:,:] = (-2*np.sqrt(3)*N_plus[i,:,:]*E33[i,:,:])/(E11[i,:,:]*E22[i,:,:] - E12[i,:,:]*E21[i,:,:])
         
-        C_M1[i,:,:] = -2*e1(sigma_plus[i,:,:],e11[i,:,:],e12[i,:,:],dx) + np.sqrt(3)*e2(sigma3[i,:,:],e21[i,:,:],e22[i,:,:],dx) - 2*e1(H[i,:,:],e11[i,:,:],e12[i,:,:],dx) \
-                        + 6*np.sqrt(3)*sigma_plus[i,:,:]*ahat1[i,:,:] - 9*sigma3[i,:,:]*ahat2[i,:,:] \
-                        + 6*n_times[i,:,:]*sigma_minus[i,:,:] + 3*nhat[i,:,:]*sigma3[i,:,:] + 6*n_plus[i,:,:]*sigma_times[i,:,:] - T_01[i,:,:]
+        C_M1[i,:,:] = -2*e1(Sigma_plus[i,:,:],E11[i,:,:],E12[i,:,:],dx) + np.sqrt(3)*e2(Sigma3[i,:,:],E21[i,:,:],E22[i,:,:],dx) \
+                        + 6*np.sqrt(3)*Sigma_plus[i,:,:]*Ahat1[i,:,:] - 9*Sigma3[i,:,:]*Ahat2[i,:,:] \
+                        + 6*N_times[i,:,:]*Sigma_minus[i,:,:] + 3*Nhat[i,:,:]*Sigma3[i,:,:] + 6*N_plus[i,:,:]*Sigma_times[i,:,:] - 3*T_01_tilde[i,:,:]
 
-        C_M2[i,:,:] = np.sqrt(3)*e1(sigma3[i,:,:],e11[i,:,:],e12[i,:,:],dx) + e2(sigma_plus[i,:,:],e21[i,:,:],e22[i,:,:],dx) + np.sqrt(3)*e2(sigma_minus[i,:,:],e21[i,:,:],e22[i,:,:],dx) \
-                        - 2*e2(H[i,:,:],e21[i,:,:],e22[i,:,:],dx) - 9*sigma3[i,:,:]*ahat1[i,:,:] \
-                        - 3*np.sqrt(3)*(sigma_plus[i,:,:]+np.sqrt(3)*sigma_minus[i,:,:])*ahat2[i,:,:] + np.sqrt(3)*nhat[i,:,:]*(3*sigma_plus[i,:,:] - np.sqrt(3)*sigma_minus[i,:,:]) \
-                        - 3*n_times[i,:,:]*sigma3[i,:,:] - 6*n_plus[i,:,:]*sigma2[i,:,:] - T_02[i,:,:]
+        C_M2[i,:,:] = np.sqrt(3)*e1(Sigma3[i,:,:],E11[i,:,:],E12[i,:,:],dx) + e2(Sigma_plus[i,:,:],E21[i,:,:],E22[i,:,:],dx) + np.sqrt(3)*e2(Sigma_minus[i,:,:],E21[i,:,:],E22[i,:,:],dx) \
+                        - 9*Sigma3[i,:,:]*Ahat1[i,:,:] \
+                        - 3*np.sqrt(3)*(Sigma_plus[i,:,:]+np.sqrt(3)*Sigma_minus[i,:,:])*Ahat2[i,:,:] + np.sqrt(3)*Nhat[i,:,:]*(3*Sigma_plus[i,:,:] - np.sqrt(3)*Sigma_minus[i,:,:]) \
+                        - 3*N_times[i,:,:]*Sigma3[i,:,:] - 6*N_plus[i,:,:]*Sigma2[i,:,:] - 3*T_02_tilde[i,:,:]
 
-        C_M3[i,:,:] = np.sqrt(3)*e1(sigma2[i,:,:],e11[i,:,:],e12[i,:,:],dx) + np.sqrt(3)*e2(sigma_times[i,:,:],e21[i,:,:],e22[i,:,:],dx) - 9*sigma2[i,:,:]*ahat1[i,:,:] - 9*sigma_times[i,:,:]*ahat2[i,:,:] \
-                        -3*nhat[i,:,:]*sigma_times[i,:,:] + 3*n_times[i,:,:]*sigma2[i,:,:] - T_03[i,:,:]
+        C_M3[i,:,:] = np.sqrt(3)*e1(Sigma2[i,:,:],E11[i,:,:],E12[i,:,:],dx) + np.sqrt(3)*e2(Sigma_times[i,:,:],E21[i,:,:],E22[i,:,:],dx) - 9*Sigma2[i,:,:]*Ahat1[i,:,:] - 9*Sigma_times[i,:,:]*Ahat2[i,:,:] \
+                        -3*Nhat[i,:,:]*Sigma_times[i,:,:] + 3*N_times[i,:,:]*Sigma2[i,:,:] - 3*T_03_tilde[i,:,:]
 
-        C_H[i,:,:] = 4*np.sqrt(3)*e1(ahat1[i,:,:],e11[i,:,:],e12[i,:,:],dx) + 4*np.sqrt(3)*e2(ahat2[i,:,:],e21[i,:,:],e22[i,:,:],dx) + 6*H[i,:,:]**2 - 18*(ahat1[i,:,:]**2 + ahat2[i,:,:]**2) \
-                    - 6*(nhat[i,:,:]**2 + n_times[i,:,:]**2 + n_plus[i,:,:]**2) - 6*(sigma_plus[i,:,:]**2 + sigma_minus[i,:,:]**2 + sigma2[i,:,:]**2 + sigma3[i,:,:]**2 + sigma_times[i,:,:]**2)\
-                    - 2*T_00[i,:,:]
+        C_H[i,:,:] = 4*np.sqrt(3)*e1(Ahat1[i,:,:],E11[i,:,:],E12[i,:,:],dx) + 4*np.sqrt(3)*e2(Ahat2[i,:,:],E21[i,:,:],E22[i,:,:],dx) + 6 - 18*(Ahat1[i,:,:]**2 + Ahat2[i,:,:]**2) \
+                    - 6*(Nhat[i,:,:]**2 + N_times[i,:,:]**2 + N_plus[i,:,:]**2) - 6*(Sigma_plus[i,:,:]**2 + Sigma_minus[i,:,:]**2 + Sigma2[i,:,:]**2 + Sigma3[i,:,:]**2 + Sigma_times[i,:,:]**2)\
+                    - 6*T_00_tilde[i,:,:]
 
 
     return C_M1, C_M2, C_M3, C_H, C1_112, C1_122, C1_132, C1_133, C1_233, C4
@@ -363,12 +363,12 @@ dx_list = []
 N_list = []
 
 
-file_names = ['test_N25_K0p3_nparam5p0_eps1e-3.hdf5','test_N50_K0p3_nparam5p0_eps1e-3.hdf5','test_N100_K0p3_nparam5p0_eps1e-3.hdf5','test_N200_K0p3_nparam5p0_eps1e-3.hdf5']
+file_names = ['test_N26_K0p3_nparam5p0_eps1e-3.hdf5','test_N52_K0p3_nparam5p0_eps1e-3.hdf5','test_N104_K0p3_nparam5p0_eps1e-3.hdf5','test_N208_K0p3_nparam5p0_eps1e-3.hdf5']
 
 for k in range(len(file_names)):
     Output = h5py.File('../HDF_Files/'+file_names[k], 'r')
 
-    time = 19
+    time = 40
     Var = 12
 
     # Load solution data
@@ -394,19 +394,20 @@ for k in range(len(file_names)):
 
     print(t[time])
 
-    # C_M1, C_M2, C_M3, C_H, C1_112, C1_122,\
-    #       C1_132, C1_133, C1_233, C4 = constraint_eval(soln,lmbda,K,dx,t)
-    # l2norm = computel2norm(C1_233,dx)
+    C_M1, C_M2, C_M3, C_H, C1_112, C1_122,\
+          C1_132, C1_133, C1_233, C4 = constraint_eval(soln,lmbda,K,dx,t)
+    l2norm = computel2norm(C_H,dx)
     # l2norm = compute_integral_abs(C4,dx)
 
     t_list.append(t)
-    # norm_list.append(l2norm)
+    norm_list.append(l2norm)
     # grid_list.append(grid)
     convergence_list.append(soln[time,Var,:,:])
     convergence_arrays.append(soln[:,Var,:,:])
     print(soln[time,Var,:,:].shape)
     dx_list.append(dx)
     N_list.append(Nx)
+    grid_list.append(x_coords)
 
 
 ### Compute restricted high resolution run
@@ -424,39 +425,24 @@ plt.rc('font', size=16)
 
 
 
-# plt.figure(1)
-# plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$50$')
-# plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$100$')
-# plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$200$')
-# plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$400$')
-# # plt.plot(t_list[0],norm_list[0],label=r'$50$')
-# # plt.plot(t_list[1],norm_list[1],label=r'$100$')
-# # plt.plot(t_list[2],norm_list[2],label=r'$200$')
-# # plt.plot(t_list[3],norm_list[3],label=r'$400$')
-# # plt.plot(t_list[5],np.log2(norm_list[5]),label=r'$6400$')
-# # plt.plot(t_list[3],np.max(np.log(np.abs(E11)),axis=1),label='E11')
-# # plt.plot(t_list[3],np.max(tau_log,axis=1),label='T^00')
-# # plt.plot(t_list[4],np.log2(norm_list[4]),label=r'$3200$')
-# plt.xlabel(r'$t$')
-# plt.ylabel(r'$\log_{2}\|C_{H}\|_{2}$')
-# # plt.ylabel(r'$| C_{4}|$')
-# # plt.ylim(-1e-14,1e-14)
-# # plt.yscale('log')
-# plt.legend()
-# # plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)
-# plt.tight_layout()
-# # plt.yscale("log")
-# # plt.ylim([10**(-15),1])
-# # print(t_original[time])
-# plt.show()
-
-
-plt.figure(2)
-plt.plot(t_list[0],np.log2(computel2norm(convergence_arrays[0][:]-avg_high_res[-1][:],dx_list[0])),label=r'$50$')
-plt.plot(t_list[1],np.log2(computel2norm(convergence_arrays[1][:]-avg_high_res[-2][:],dx_list[0])),label=r'$100$')
-plt.plot(t_list[2],np.log2(computel2norm(convergence_arrays[2][:]-avg_high_res[-3][:],dx_list[0])),label=r'$200$')
+plt.figure(1)
+plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$26$')
+plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$52$')
+plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$104$')
+plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$208$')
+# plt.plot(t_list[0],norm_list[0],label=r'$50$')
+# plt.plot(t_list[1],norm_list[1],label=r'$100$')
+# plt.plot(t_list[2],norm_list[2],label=r'$200$')
+# plt.plot(t_list[3],norm_list[3],label=r'$400$')
+# plt.plot(t_list[5],np.log2(norm_list[5]),label=r'$6400$')
+# plt.plot(t_list[3],np.max(np.log(np.abs(E11)),axis=1),label='E11')
+# plt.plot(t_list[3],np.max(tau_log,axis=1),label='T^00')
+# plt.plot(t_list[4],np.log2(norm_list[4]),label=r'$3200$')
 plt.xlabel(r'$t$')
-plt.ylabel(r'$\log_{2}\|\Delta\|_{2}$')
+plt.ylabel(r'$\log_{2}\|C_{H}\|_{2}$')
+# plt.ylabel(r'$| C_{4}|$')
+# plt.ylim(-1e-14,1e-14)
+# plt.yscale('log')
 plt.legend()
 # plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)
 plt.tight_layout()
@@ -464,6 +450,21 @@ plt.tight_layout()
 # plt.ylim([10**(-15),1])
 # print(t_original[time])
 plt.show()
+
+
+# plt.figure(2)
+# plt.plot(grid_list[0][:,0],np.log2(np.abs(convergence_list[0][:,0]-avg_high_res[-1][:,0])),label=r'$50$')
+# plt.plot(grid_list[1][:,0],np.log2(np.abs(convergence_list[1][:,0]-avg_high_res[-2][:,0])),label=r'$100$')
+# plt.plot(grid_list[2][:,0],np.log2(np.abs(convergence_list[2][:,0]-avg_high_res[-3][:,0])),label=r'$200$')
+# plt.xlabel(r'$t$')
+# plt.ylabel(r'$\log_{2}\|\Delta\|_{2}$')
+# plt.legend()
+# # plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)
+# plt.tight_layout()
+# # plt.yscale("log")
+# # plt.ylim([10**(-15),1])
+# # print(t_original[time])
+# plt.show()
 
 
 

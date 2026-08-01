@@ -344,11 +344,11 @@ module timestepping_mod
         ! end do
 
         ! Apply Kreiss-Oliger Dissipation Filter
-        do k = 1, 17
-            ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
-            ! if ((k >22)) cycle ! Skip gauge variables
-            y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
-        end do
+        ! do k = 1, 17
+        !     ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+        !     ! if ((k >22)) cycle ! Skip gauge variables
+        !     y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
+        ! end do
 
 
         

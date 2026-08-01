@@ -284,9 +284,10 @@ module einstein_euler_mod
                     A4(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     A5(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     A6(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    denom(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     res(1:cgrid%Nx,1:cgrid%Ny), &
                     lapse0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    omega, tol, denom, res_L2
+                    omega, tol, res_L2
         integer :: iter, iter_max, i, j
 
 
@@ -351,14 +352,17 @@ module einstein_euler_mod
         A1 = E11**2 + E21**2
         A2 = E12**2 + E22**2
         A3 = 2.0_dp*(E11*E12 + E21*E22)
-        A4 = E11*FD_C2_fun(dx,Nx,Ngz,1,E11) + E12*FD_C2_fun(dx,Nx,Ngz,2,E11) + E21*FD_C2_fun(dx,Nx,Ngz,1,E21) + E22*FD_C2_fun(dx,Nx,Ngz,2,E21) &
+        A4 = E11*FD_C4_fun(dx,Nx,Ngz,1,E11) + E12*FD_C4_fun(dx,Nx,Ngz,2,E11) + E21*FD_C4_fun(dx,Nx,Ngz,1,E21) + E22*FD_C4_fun(dx,Nx,Ngz,2,E21) &
             - TwoSqrt3*E11*Ahat1 - TwoSqrt3*E21*Ahat2
-        A5 = E11*FD_C2_fun(dx,Nx,Ngz,1,E12) + E12*FD_C2_fun(dx,Nx,Ngz,2,E12) + E21*FD_C2_fun(dx,Nx,Ngz,1,E22) + E22*FD_C2_fun(dx,Nx,Ngz,2,E22) &
+        A5 = E11*FD_C4_fun(dx,Nx,Ngz,1,E12) + E12*FD_C4_fun(dx,Nx,Ngz,2,E12) + E21*FD_C4_fun(dx,Nx,Ngz,1,E22) + E22*FD_C4_fun(dx,Nx,Ngz,2,E22) &
             - TwoSqrt3*E12*Ahat1 - TwoSqrt3*E22*Ahat2
         A6 = -(6.0_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(T_00 + T_11_down + T_22_down + T_33_down) + 3.0_dp)
 
-        ! SOR Iterative Update
-        tol = 1e-5_dp
+
+        denom = -2.0_dp/(dx**2)*(A1 + A2) + A6
+
+        ! SOR Iterative Update (Currently assumes dx=dy!)
+        tol = 1e-8_dp
         iter = 0
         omega = 1.8_dp
         iter_max = 100000
@@ -367,22 +371,57 @@ module einstein_euler_mod
             iter = iter + 1
             lapse0 = lapse
 
-            ! SOR Update (Currently assumes dx=dy!)
+            !### Lexicographic Sweep Ordering (i.e. just nested do loops)
             do j = 1,Ny
                 do i = 1,Nx
 
                     ! 2nd Order FD
-                    denom = -2.0_dp/(dx**2)*(A1(i,j) + A2(i,j)) + A6(i,j)
                     lapse(i,j) = (1.0_dp - omega)*lapse(i,j) + omega*(-A1(i,j)/(dx**2)*(lapse(i-1,j) + lapse(i+1,j)) &
                                     - A2(i,j)/(dy**2)*(lapse(i,j-1) + lapse(i,j+1)) &
                                     - A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
                                     - A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
                                     - A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
-                                    - 3.0_dp)/denom
+                                    - 3.0_dp)/denom(i,j)
 
 
                 end do
             end do
+
+            !### Alternating Sweep
+            ! if (mod(iter,2)==1) then
+            !     do j = 1,Ny
+            !         do i = 1,Nx
+                    
+
+            !             ! 2nd Order FD
+            !             omega = 1.8_dp
+            !             lapse(i,j) = (1.0_dp - omega)*lapse(i,j) + omega*(-A1(i,j)/(dx**2)*(lapse(i-1,j) + lapse(i+1,j)) &
+            !                             - A2(i,j)/(dy**2)*(lapse(i,j-1) + lapse(i,j+1)) &
+            !                             - A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
+            !                             - A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
+            !                             - A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
+            !                             - 3.0_dp)/denom(i,j)
+
+            !         end do
+            !     end do
+            ! else 
+            !     do j = Ny,1,-1
+            !         do i = Nx,1,-1
+
+            !             ! 2nd Order FD
+            !             omega = 1.05_dp
+            !             lapse(i,j) = (1.0_dp - omega)*lapse(i,j) + omega*(-A1(i,j)/(dx**2)*(lapse(i-1,j) + lapse(i+1,j)) &
+            !                             - A2(i,j)/(dy**2)*(lapse(i,j-1) + lapse(i,j+1)) &
+            !                             - A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
+            !                             - A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
+            !                             - A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
+            !                             - 3.0_dp)/denom(i,j)
+
+
+            !         end do
+            !     end do
+            ! end if
+
 
 
             !### Apply BCs to new iterate
@@ -394,30 +433,32 @@ module einstein_euler_mod
             lapse(1-Ngz:0,:) = lapse(Nx-Ngz+1:Nx,:)
             lapse(:,1-Ngz:0) = lapse(:,Ny-Ngz+1:Ny)
 
-            ! Compute residual of elliptic equation:
-            do j = 1,Ny
-                do i = 1,Nx
+            ! Compute residual of elliptic equation every 5 iterations:
+            if (mod(iter, 5) == 0) then
+                do j = 1,Ny
+                    do i = 1,Nx
 
-                    res(i,j) = A1(i,j)/(dx**2)*(lapse(i-1,j) - 2.0_dp*lapse(i,j) + lapse(i+1,j)) &
-                                + A2(i,j)/(dy**2)*(lapse(i,j-1) - 2.0_dp*lapse(i,j) + lapse(i,j+1)) &
-                                + A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
-                                + A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
-                                + A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
-                                + A6(i,j)*lapse(i,j) + 3.0_dp
+                        res(i,j) = A1(i,j)/(dx**2)*(lapse(i-1,j) - 2.0_dp*lapse(i,j) + lapse(i+1,j)) &
+                                    + A2(i,j)/(dy**2)*(lapse(i,j-1) - 2.0_dp*lapse(i,j) + lapse(i,j+1)) &
+                                    + A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
+                                    + A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
+                                    + A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
+                                    + A6(i,j)*lapse(i,j) + 3.0_dp
 
-                end do
-            end do  
-            
-            ! Compute discrete L2 norm of the residual:
-            res_L2 = sqrt(dx*dy*sum(res(1:Nx,1:Ny)**2))
+                    end do
+                end do  
+                
+                ! Compute discrete L2 norm of the residual:
+                res_L2 = sqrt(dx*dy*sum(res(1:Nx,1:Ny)**2))
 
-            ! res = lapse(1:Nx,1:Ny) - lapse0(1:Nx,1:Ny)
+                ! res = lapse(1:Nx,1:Ny) - lapse0(1:Nx,1:Ny)
 
-            ! Check if max iterations reached
-            ! if (maxval(abs(res)) < tol) then
-            if (res_L2 < tol) then
-                ! print *, "Lapse converged in ", iter, " iterations"
-                exit
+                ! Check if max iterations reached
+                ! if (maxval(abs(res)) < tol) then
+                if (res_L2 < tol) then
+                    ! print *, "Lapse converged in ", iter, " iterations"
+                    exit
+                end if
             end if
 
 
@@ -1159,8 +1200,8 @@ module einstein_euler_mod
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
-            df1 = FD_C2_fun(dx,Nx,Ngz,1,f)
-            df2 = FD_C2_fun(dy,Nx,Ngz,2,f)
+            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
+            df2 = FD_C4_fun(dy,Nx,Ngz,2,f)
 
             df = E11(1:Nx,1:Ny)*df1(1:Nx,1:Ny) + E12(1:Nx,1:Ny)*df2(1:Nx,1:Ny)
         end function e1
@@ -1170,8 +1211,8 @@ module einstein_euler_mod
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
-            df1 = FD_C2_fun(dx,Nx,Ngz,1,f)
-            df2 = FD_C2_fun(dy,Nx,Ngz,2,f)
+            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
+            df2 = FD_C4_fun(dy,Nx,Ngz,2,f)
 
             df = E21(1:Nx,1:Ny)*df1(1:Nx,1:Ny) + E22(1:Nx,1:Ny)*df2(1:Nx,1:Ny)
         end function e2
@@ -1548,7 +1589,7 @@ module einstein_euler_mod
             real(dp), intent(in) :: f(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df(1:Nx, 1:Ny)
 
-            df1 = FD_C2_fun(dx,Nx,Ngz,1,f)
+            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
 
             df = df1(1:Nx,1:Ny)
         end function Dx1
@@ -1558,7 +1599,7 @@ module einstein_euler_mod
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
-            df1 = FD_C2_fun(dx,Nx,Ngz,2,f)
+            df1 = FD_C4_fun(dx,Nx,Ngz,2,f)
 
             df = df1(1:Nx,1:Ny)
         end function Dx2
@@ -1569,8 +1610,8 @@ module einstein_euler_mod
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
-            df1 = FD_C2_fun(dx,Nx,Ngz,1,f)
-            df2 = FD_C2_fun(dy,Nx,Ngz,2,f)
+            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
+            df2 = FD_C4_fun(dy,Nx,Ngz,2,f)
 
             df = E11(1:Nx,1:Ny)*df1(1:Nx,1:Ny) + E12(1:Nx,1:Ny)*df2(1:Nx,1:Ny)
         end function e1
@@ -1580,8 +1621,8 @@ module einstein_euler_mod
             real(dp) :: df1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), df2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                          df(1:Nx, 1:Ny)
 
-            df1 = FD_C2_fun(dx,Nx,Ngz,1,f)
-            df2 = FD_C2_fun(dy,Nx,Ngz,2,f)
+            df1 = FD_C4_fun(dx,Nx,Ngz,1,f)
+            df2 = FD_C4_fun(dy,Nx,Ngz,2,f)
 
             df = E21(1:Nx,1:Ny)*df1(1:Nx,1:Ny) + E22(1:Nx,1:Ny)*df2(1:Nx,1:Ny)
         end function e2

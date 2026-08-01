@@ -1,13 +1,13 @@
 &Grid_Params
-Nx = 50
-Ny = 50
+Nx = 208
+Ny = 208
 Ngz = 3
 /
 
 &Sim_Params
 t0 = 0.000000000000000e+00
-tend = 1.100000000000000e+01
-filename = 'test_N50_K0p3_nparam5p0_eps1e-3.hdf5'
+tend = -2.000000000000000e+01
+filename = 'test_N208_K0p3_nparam5p0_eps1e-3.hdf5'
 /
 &Aux_Params
 aux1 = 3.000000000000000e-01

@@ -49,7 +49,7 @@ Ngz = 3
 
 nml_2 = "&Sim_Params"
 t0 = 0.0
-tend = 11.0
+tend = -20.0
 filename = args.f
 
 nml_3 = "&Aux_Params"
