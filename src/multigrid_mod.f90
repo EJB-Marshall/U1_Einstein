@@ -28,7 +28,7 @@ module multigrid_mod
         real(dp), intent(in) :: u_coarse(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         real(dp), intent(out) :: u_fine(1-Ngz:2*Nx+Ngz,1-Ngz:2*Ny+Ngz)
         integer :: i, j, child_i, child_j
-        real(dp) :: ratio_x, ratio_y, phi_x, phi_y
+        real(dp) :: u_slope_x, u_slope_y
 
 
         ! Slope-limited Bilinear Interpolation
@@ -37,23 +37,18 @@ module multigrid_mod
             do i = 1, Nx
                 child_i = 2*(i-1) + 1
 
-                ratio_x = (u_coarse(i,j) - u_coarse(i-1,j))/(u_coarse(i+1,j) - u_coarse(i,j) + 1e-16_dp)
-                ratio_y = (u_coarse(i,j) - u_coarse(i,j-1))/(u_coarse(i,j+1) - u_coarse(i,j) + 1e-16_dp)
-
-                ! Minmod Limited Slopes
-                phi_x = max(0.0_dp,min(1.0_dp,ratio_x))
-                phi_y = max(0.0_dp,min(1.0_dp,ratio_y))
-
                 ! Since our new cell centres are ∆x/4 away from the previous 
-                ! centre we must have 0.25 in front of limiter terms
+                ! centre we must have 0.25 in front of slope terms
+                u_slope_x =  0.5_dp*(u_coarse(i+1,j) -  u_coarse(i-1,j))
+                u_slope_y =  0.5_dp*(u_coarse(i,j+1) -  u_coarse(i,j-1))
 
-                u_fine(child_i,child_j) = u_coarse(i,j) - 0.25_dp*phi_x*(u_coarse(i+1,j) - u_coarse(i,j)) - 0.25_dp*phi_y*(u_coarse(i,j+1) - u_coarse(i,j-1))
+                u_fine(child_i,child_j) = u_coarse(i,j) - 0.25_dp*u_slope_x - 0.25_dp*u_slope_y
 
-                u_fine(child_i+1,child_j) = u_coarse(i,j) + 0.25_dp*phi_x*(u_coarse(i+1,j) - u_coarse(i,j)) - 0.25_dp*phi_y*(u_coarse(i,j+1) - u_coarse(i,j-1))
+                u_fine(child_i+1,child_j) = u_coarse(i,j) + 0.25_dp*u_slope_x - 0.25_dp*u_slope_y
 
-                u_fine(child_i,child_j+1) = u_coarse(i,j) - 0.25_dp*phi_x*(u_coarse(i+1,j) - u_coarse(i,j)) + 0.25_dp*phi_y*(u_coarse(i,j+1) - u_coarse(i,j-1))
+                u_fine(child_i,child_j+1) = u_coarse(i,j) - 0.25_dp*u_slope_x + 0.25_dp*u_slope_y
 
-                u_fine(child_i+1,child_j+1) = u_coarse(i,j) + 0.25_dp*phi_x*(u_coarse(i+1,j) - u_coarse(i,j)) + 0.25_dp*phi_y*(u_coarse(i,j+1) - u_coarse(i,j-1))
+                u_fine(child_i+1,child_j+1) = u_coarse(i,j) + 0.25_dp*u_slope_x + 0.25_dp*u_slope_y
 
 
             end do
@@ -96,7 +91,7 @@ module multigrid_mod
         ! This subroutine uses Gauss-Seidel relaxation on *linear*
         ! elliptic pdes of the form:
         !
-        ! A_xx*u_xx + A_yy*u_yy + A_xy*u_xy + A_x*u_x + A_y*u_y + A*u + f = 0
+        ! A_xx*u_xx + A_yy*u_yy + A_xy*u_xy + A_x*u_x + A_y*u_y + A*u = f
         !
         ! Nx, Ny - Number of grid points along x and y directions
         ! dx, dy - Spatial step size along x and y directions
@@ -137,7 +132,7 @@ module multigrid_mod
                                     - A_xy(i,j)/(4.0_dp*dx**2)*(u(i-1,j-1) - u(i+1,j-1) - u(i-1,j+1) + u(i+1,j+1)) &
                                     - A_x(i,j)/(2.0_dp*dx)*(-u(i-1,j) + u(i+1,j)) &
                                     - A_y(i,j)/(2.0_dp*dy)*(-u(i,j-1) + u(i,j+1)) &
-                                    - f(i,j))/denom(i,j)
+                                    + f(i,j))/denom(i,j)
 
 
                 end do
@@ -163,7 +158,7 @@ module multigrid_mod
                         + A_x(i,j)/(2.0_dp*dx)*(-u(i-1,j) + u(i+1,j)) &
                         + A_y(i,j)/(2.0_dp*dy)*(-u(i,j-1) + u(i,j+1)) &
                         + A(i,j)*u(i,j) &
-                        + f(i,j)
+                        - f(i,j)
 
 
             end do
@@ -254,6 +249,12 @@ module multigrid_mod
                                 f_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz)
         
         real(dp) :: u_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz)
+        real(dp) :: tol
+        integer :: iter, iter_max 
+
+        tol = 1e-14_dp ! Residual Tolerance
+        iter = 0 ! Initial iterations
+        iter_max = 100
 
         ! This follows the "Full Multigrid" algorithm in LeVeque "Finite Difference Methods for Ordinary and Partial Differential Equations", page 109
         ! First, we recurse down to the *coarsest* grid and "exactly" solve the difference equation
@@ -294,7 +295,24 @@ module multigrid_mod
         call interpolate_grid(Nx/2,Ny/2,u_coarse,u)
 
         ! Run the multigrid algorithm (V-cycle) using our improved initial guess
-        call v_cycle(Nx,Ny,dx,dy,level_max,A_xx,A_yy,A_xy,A_x,A_y,A,f,level,u,res)
+        do while (iter < iter_max)
+            iter = iter + 1
+
+            call v_cycle(Nx,Ny,dx,dy,level_max,A_xx,A_yy,A_xy,A_x,A_y,A,f,level,u,res)
+
+            ! Check if the residual is below the tolerance
+            if ((level == 1) .and. (maxval(abs(res))<tol)) then
+                return
+            end if
+
+
+            if (iter == iter_max) then
+                print *, "Max Iterations of V-Cycle reached with reaching residual tolerance!"
+                print *, "Final residual error was ", maxval(abs(res))
+                return
+            end if
+
+        end do
 
 
 

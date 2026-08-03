@@ -31,6 +31,7 @@ compute_norms_mod.f90 \
 timestepping_mod.f90 \
 simulation_mod.f90 \
 hdf5_IO_mod.f90 \
+multigrid_mod.f90 
 
 
 # Object files
@@ -67,6 +68,7 @@ compute_norms_mod.o : real_type_mod.o read_parameters_mod.o patch_mod.o
 timestepping_mod.o: real_type_mod.o read_parameters_mod.o patch_mod.o 
 simulation_mod.o: real_type_mod.o patch_mod.o timestepping_mod.o hdf5_IO_mod.o diff_op_mod.o
 hdf5_IO_mod.o: real_type_mod.o patch_mod.o 
+multigrid_mod.o: real_type_mod.o read_parameters_mod.o 
 
 
 
