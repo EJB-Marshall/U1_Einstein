@@ -211,11 +211,11 @@ module timestepping_mod
                         
 
         ! Apply Kreiss-Oliger Dissipation Filter
-        do k = 1, 17
-            ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
-            ! if ((k >22)) cycle ! Skip gauge variables
-            y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
-        end do
+        ! do k = 1, 17
+        !     ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+        !     ! if ((k >22)) cycle ! Skip gauge variables
+        !     y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
+        ! end do
 
         
         ! Update current timelevel array
@@ -244,12 +244,12 @@ module timestepping_mod
         eps_diss = 0.2_dp
 
         ! Initialise substep arrays
-        k1(:,:,:) = 0.0_dp
-        k2(:,:,:) = 0.0_dp
-        k3(:,:,:) = 0.0_dp
+        ! k1(:,:,:) = 0.0_dp
+        ! k2(:,:,:) = 0.0_dp
+        ! k3(:,:,:) = 0.0_dp
 
-        y1(:,:,:) = 0.0_dp
-        y2(:,:,:) = 0.0_dp
+        ! y1(:,:,:) = 0.0_dp
+        ! y2(:,:,:) = 0.0_dp
 
         t0 = patches%tl_current%t
         y0(:,:,:) = patches%tl_current%soln

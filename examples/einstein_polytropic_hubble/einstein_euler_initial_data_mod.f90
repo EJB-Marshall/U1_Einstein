@@ -44,7 +44,7 @@ module einstein_euler_initial_data_mod
         
         ! Perturbation Parameters
         a = 1.0_dp
-        eps = 1e-4_dp
+        eps = 1e-2_dp
         ! eps = aux3 ! Used for parameter search runs
         print *, "eps = ", eps
         a1 = a
@@ -114,7 +114,7 @@ module einstein_euler_initial_data_mod
         iter_max = 10000
         iter = 0
         inner_iter = 0
-        omega = 1.6_dp ! Parameter for successive-over-relaxation
+        omega = 1.8_dp ! Parameter for successive-over-relaxation
 
         ! Source Terms
         ! S1 = -(0.25_dp*(T_00) - 3.0_dp/4.0_dp*H**2) 
