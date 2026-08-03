@@ -4,6 +4,7 @@ module einstein_euler_mod
     use grid_mod
     use diff_op_mod
     use read_parameters_mod, only: aux1, aux2
+    use multigrid_mod
     implicit none
     real(dp), parameter :: pi = acos(-1.0_dp)
 
@@ -243,6 +244,205 @@ module einstein_euler_mod
     !# Solve Elliptic Equation for Lapse (CMC Slicing Only!)
     !########################################################
 
+    ! subroutine compute_CMC_lapse(this,t,cgrid,u,prims,lapse)
+    !     implicit none
+    !     class(einstein_euler), intent(inout) :: this
+    !     type(grid), intent(in) :: cgrid
+    !     real(dp), intent(in) :: t
+    !     real(dp), intent(in) :: u(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,this%Nvar)
+    !     real(dp), intent(out) :: prims(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,4) ! Primitive matter variables
+    !     real(dp), intent(out) :: lapse(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+
+    !     ! Frame Variables
+    !     real(dp) :: E11(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), E12(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 E13(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), E21(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 E22(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), E23(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 E33(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+
+    !     ! Gravitational Variables
+    !     real(dp) :: Sigma_plus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Sigma_minus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 Sigma_times(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Sigma3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 Sigma2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), N_plus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 N_times(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Nhat(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 Ahat1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Ahat2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 H
+
+    !     ! Matter/Fluid Variables
+    !     real(dp) :: T_00(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_01(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 T_02(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_03(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz) ! Stress-Energy components with both indices up!
+    !     real(dp) :: mu(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), nu1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 nu2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), nu3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 nu_norm(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Gamma2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), pressure(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), K, n
+
+
+    !     ! Stress-Energy Tensor Components (Indices Down!)
+    !     real(dp) :: T_11_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz),&
+    !                 T_22_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz),&
+    !                 T_33_down(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+
+
+    !     ! SOR Iteration Coefficients/Variables
+    !     real(dp) :: A1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 A2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 A3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 A4(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 A5(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 A6(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 denom(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 res(1:cgrid%Nx,1:cgrid%Ny), &
+    !                 lapse0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+    !                 omega, tol, res_L2
+    !     integer :: iter, iter_max, i, j
+
+
+    !     ! Define parameters for frequently used square roots etc.
+    !     real(dp), parameter :: Sqrt3 = sqrt(3.0_dp), TwoSqrt3 = 2.0_dp*sqrt(3.0_dp)
+    !     real(dp) :: dx, dy
+    !     integer :: Nx, Ny, Ngz
+        
+    !     dx = cgrid%dx
+    !     dy = cgrid%dy
+    !     Nx = cgrid%Nx
+    !     Ny = cgrid%Ny
+    !     Ngz = cgrid%Ngz
+
+
+    !     ! Assign solution variables
+    !     E11 = u(:,:,1)
+    !     E12 = u(:,:,2)
+    !     E13 = u(:,:,3)
+    !     E21 = u(:,:,4)
+    !     E22 = u(:,:,5)
+    !     E23 = u(:,:,6)
+    !     E33 = u(:,:,7)
+    !     Sigma_plus = u(:,:,8)
+    !     Sigma_minus = u(:,:,9)
+    !     Sigma_times = u(:,:,10)
+    !     Sigma2 = u(:,:,11)
+    !     Sigma3 = u(:,:,12)
+    !     Ahat1 = u(:,:,13)
+    !     Ahat2 = u(:,:,14)
+    !     Nhat = u(:,:,15)
+    !     N_plus = u(:,:,16)
+    !     N_times = u(:,:,17)
+    !     T_00 = u(:,:,18)
+    !     T_01 = u(:,:,19)
+    !     T_02 = u(:,:,20)
+    !     T_03 = u(:,:,21)
+    !     mu = prims(:,:,1)
+    !     nu1 = prims(:,:,2)
+    !     nu2 = prims(:,:,3)
+    !     nu3 = prims(:,:,4)
+
+    !     ! Auxiliary Fluid Variables
+    !     nu_norm = nu1**2 + nu2**2 + nu3**2
+    !     Gamma2 = 1.0_dp/(1.0_dp - nu_norm)
+    !     K = this%K
+    !     n = this%n
+    !     H = 1.0_dp/3.0_dp*exp(-t) ! H determined by CMC slicing
+    !     pressure = K*(3*H**2)**(1/n)*mu**((n + 1.0_dp)/n)
+        
+
+    !     ! ! Compute *Total* Stress-Energy Tensor Components (Both indices down!)
+    !     T_11_down = Gamma2*(mu + pressure)*nu1**2 + pressure
+    !     T_22_down = Gamma2*(mu + pressure)*nu2**2 + pressure
+    !     T_33_down = Gamma2*(mu + pressure)*nu3**2 + pressure
+    !     ! T_11_down = 0.0_dp
+    !     ! T_22_down = 0.0_dp
+    !     ! T_33_down = 0.0_dp
+
+
+    !     ! Compute Iteration Coefficients
+    !     A1 = E11**2 + E21**2
+    !     A2 = E12**2 + E22**2
+    !     A3 = 2.0_dp*(E11*E12 + E21*E22)
+    !     A4 = E11*FD_C2_fun(dx,Nx,Ngz,1,E11) + E12*FD_C2_fun(dx,Nx,Ngz,2,E11) + E21*FD_C2_fun(dx,Nx,Ngz,1,E21) + E22*FD_C2_fun(dx,Nx,Ngz,2,E21) &
+    !         - TwoSqrt3*E11*Ahat1 - TwoSqrt3*E21*Ahat2
+    !     A5 = E11*FD_C2_fun(dx,Nx,Ngz,1,E12) + E12*FD_C2_fun(dx,Nx,Ngz,2,E12) + E21*FD_C2_fun(dx,Nx,Ngz,1,E22) + E22*FD_C2_fun(dx,Nx,Ngz,2,E22) &
+    !         - TwoSqrt3*E12*Ahat1 - TwoSqrt3*E22*Ahat2
+    !     A6 = -(6.0_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(T_00 + T_11_down + T_22_down + T_33_down) + 3.0_dp)
+
+
+    !     denom = -2.0_dp/(dx**2)*(A1 + A2) + A6
+
+    !     ! SOR Iterative Update (Currently assumes dx=dy!)
+    !     tol = 1e-11_dp
+    !     iter = 0
+    !     omega = 1.8_dp
+    !     iter_max = 100000
+    !     lapse = this%lapse ! Use lapse value from previous timestep as initial guess for the next step
+    !     do while (iter < iter_max)
+    !         iter = iter + 1
+    !         lapse0 = lapse
+
+    !         !### Lexicographic Sweep Ordering (i.e. just nested do loops)
+    !         do j = 1,Ny
+    !             do i = 1,Nx
+
+    !                 ! 2nd Order FD
+    !                 lapse(i,j) = (1.0_dp - omega)*lapse(i,j) + omega*(-A1(i,j)/(dx**2)*(lapse(i-1,j) + lapse(i+1,j)) &
+    !                                 - A2(i,j)/(dy**2)*(lapse(i,j-1) + lapse(i,j+1)) &
+    !                                 - A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
+    !                                 - A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
+    !                                 - A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
+    !                                 - 3.0_dp)/denom(i,j)
+
+
+    !             end do
+    !         end do
+
+    !         !### Apply BCs to new iterate
+    !         ! Right Boundaries
+    !         lapse(Nx+1:Nx+Ngz,:) = lapse(1:Ngz,:)
+    !         lapse(:,Ny+1:Ny+Ngz) = lapse(:,1:Ngz)
+
+    !         ! Left Boundaries
+    !         lapse(1-Ngz:0,:) = lapse(Nx-Ngz+1:Nx,:)
+    !         lapse(:,1-Ngz:0) = lapse(:,Ny-Ngz+1:Ny)
+
+    !         ! Compute residual of elliptic equation every 5 iterations:
+    !         if (mod(iter, 5) == 0) then
+    !             do j = 1,Ny
+    !                 do i = 1,Nx
+
+    !                     res(i,j) = A1(i,j)/(dx**2)*(lapse(i-1,j) - 2.0_dp*lapse(i,j) + lapse(i+1,j)) &
+    !                                 + A2(i,j)/(dy**2)*(lapse(i,j-1) - 2.0_dp*lapse(i,j) + lapse(i,j+1)) &
+    !                                 + A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
+    !                                 + A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
+    !                                 + A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
+    !                                 + A6(i,j)*lapse(i,j) + 3.0_dp
+
+    !                 end do
+    !             end do  
+                
+    !             ! Compute discrete L2 norm of the residual:
+    !             ! res_L2 = sqrt(dx*dy*sum(res(1:Nx,1:Ny)**2))
+
+    !             ! res = lapse(1:Nx,1:Ny) - lapse0(1:Nx,1:Ny)
+
+    !             ! Check if max iterations reached
+    !             if (maxval(abs(res)) < tol) then ! L_infinity norm, see for example "Adaptive Mesh Refinement for Coupled Elliptic-Hyperbolic Systems" by Pretorius & Choptuik 2005
+    !             ! if (res_L2 < tol) then
+    !                 ! print *, "Lapse converged in ", iter, " iterations"
+    !                 exit
+    !             end if
+    !         end if
+
+
+    !     end do
+
+    !     if (iter == iter_max) then
+    !         print *, "WARNING: Max iterations reached without reaching tolerance"
+    !         print *, maxval(abs(res))
+    !     end if
+
+    !     ! Update system's lapse variable
+    !     this%lapse = lapse
+
+
+    ! end subroutine
+
+
     subroutine compute_CMC_lapse(this,t,cgrid,u,prims,lapse)
         implicit none
         class(einstein_euler), intent(inout) :: this
@@ -281,17 +481,14 @@ module einstein_euler_mod
 
 
         ! SOR Iteration Coefficients/Variables
-        real(dp) :: A1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    A2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    A3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    A4(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    A5(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    A6(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    denom(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    res(1:cgrid%Nx,1:cgrid%Ny), &
-                    lapse0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    omega, tol, res_L2
-        integer :: iter, iter_max, i, j
+        real(dp) :: A_xx(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    A_yy(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    A_xy(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    A_x(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    A_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    A(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    f(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    res(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
 
 
         ! Define parameters for frequently used square roots etc.
@@ -352,88 +549,27 @@ module einstein_euler_mod
 
 
         ! Compute Iteration Coefficients
-        A1 = E11**2 + E21**2
-        A2 = E12**2 + E22**2
-        A3 = 2.0_dp*(E11*E12 + E21*E22)
-        A4 = E11*FD_C2_fun(dx,Nx,Ngz,1,E11) + E12*FD_C2_fun(dx,Nx,Ngz,2,E11) + E21*FD_C2_fun(dx,Nx,Ngz,1,E21) + E22*FD_C2_fun(dx,Nx,Ngz,2,E21) &
+        A_xx = E11**2 + E21**2
+        A_yy = E12**2 + E22**2
+        A_xy = 2.0_dp*(E11*E12 + E21*E22)
+        A_x = E11*FD_C2_fun(dx,Nx,Ngz,1,E11) + E12*FD_C2_fun(dx,Nx,Ngz,2,E11) + E21*FD_C2_fun(dx,Nx,Ngz,1,E21) + E22*FD_C2_fun(dx,Nx,Ngz,2,E21) &
             - TwoSqrt3*E11*Ahat1 - TwoSqrt3*E21*Ahat2
-        A5 = E11*FD_C2_fun(dx,Nx,Ngz,1,E12) + E12*FD_C2_fun(dx,Nx,Ngz,2,E12) + E21*FD_C2_fun(dx,Nx,Ngz,1,E22) + E22*FD_C2_fun(dx,Nx,Ngz,2,E22) &
+        A_y = E11*FD_C2_fun(dx,Nx,Ngz,1,E12) + E12*FD_C2_fun(dx,Nx,Ngz,2,E12) + E21*FD_C2_fun(dx,Nx,Ngz,1,E22) + E22*FD_C2_fun(dx,Nx,Ngz,2,E22) &
             - TwoSqrt3*E12*Ahat1 - TwoSqrt3*E22*Ahat2
-        A6 = -(6.0_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(T_00 + T_11_down + T_22_down + T_33_down) + 3.0_dp)
+        A = -(6.0_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(T_00 + T_11_down + T_22_down + T_33_down) + 3.0_dp)
+        f = -3.0_dp
 
+        ! A_xx = 1.0_dp
+        ! A_yy = 1.0_dp
+        ! A_xy = 0.0_dp
+        ! A_x = 0.0_dp
+        ! A_y = 0.0_dp
+        ! A = -1.0_dp
 
-        denom = -2.0_dp/(dx**2)*(A1 + A2) + A6
+        ! lapse = 1.0_dp
+        lapse = this%lapse
+        call full_multigrid(Nx,Ny,dx,dy,6,A_xx,A_yy,A_xy,A_x,A_y,A,f,1,lapse,res)
 
-        ! SOR Iterative Update (Currently assumes dx=dy!)
-        tol = 1e-10_dp
-        iter = 0
-        omega = 1.8_dp
-        iter_max = 100000
-        lapse = this%lapse ! Use lapse value from previous timestep as initial guess for the next step
-        do while (iter < iter_max)
-            iter = iter + 1
-            lapse0 = lapse
-
-            !### Lexicographic Sweep Ordering (i.e. just nested do loops)
-            do j = 1,Ny
-                do i = 1,Nx
-
-                    ! 2nd Order FD
-                    lapse(i,j) = (1.0_dp - omega)*lapse(i,j) + omega*(-A1(i,j)/(dx**2)*(lapse(i-1,j) + lapse(i+1,j)) &
-                                    - A2(i,j)/(dy**2)*(lapse(i,j-1) + lapse(i,j+1)) &
-                                    - A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
-                                    - A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
-                                    - A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
-                                    - 3.0_dp)/denom(i,j)
-
-
-                end do
-            end do
-
-            !### Apply BCs to new iterate
-            ! Right Boundaries
-            lapse(Nx+1:Nx+Ngz,:) = lapse(1:Ngz,:)
-            lapse(:,Ny+1:Ny+Ngz) = lapse(:,1:Ngz)
-
-            ! Left Boundaries
-            lapse(1-Ngz:0,:) = lapse(Nx-Ngz+1:Nx,:)
-            lapse(:,1-Ngz:0) = lapse(:,Ny-Ngz+1:Ny)
-
-            ! Compute residual of elliptic equation every 5 iterations:
-            if (mod(iter, 5) == 0) then
-                do j = 1,Ny
-                    do i = 1,Nx
-
-                        res(i,j) = A1(i,j)/(dx**2)*(lapse(i-1,j) - 2.0_dp*lapse(i,j) + lapse(i+1,j)) &
-                                    + A2(i,j)/(dy**2)*(lapse(i,j-1) - 2.0_dp*lapse(i,j) + lapse(i,j+1)) &
-                                    + A3(i,j)/(4.0_dp*dx**2)*(lapse(i-1,j-1) - lapse(i+1,j-1) - lapse(i-1,j+1) + lapse(i+1,j+1)) &
-                                    + A4(i,j)/(2.0_dp*dx)*(-lapse(i-1,j) + lapse(i+1,j)) &
-                                    + A5(i,j)/(2.0_dp*dy)*(-lapse(i,j-1) + lapse(i,j+1)) &
-                                    + A6(i,j)*lapse(i,j) + 3.0_dp
-
-                    end do
-                end do  
-                
-                ! Compute discrete L2 norm of the residual:
-                ! res_L2 = sqrt(dx*dy*sum(res(1:Nx,1:Ny)**2))
-
-                ! res = lapse(1:Nx,1:Ny) - lapse0(1:Nx,1:Ny)
-
-                ! Check if max iterations reached
-                if (maxval(abs(res)) < tol) then ! L_infinity norm, see for example "Adaptive Mesh Refinement for Coupled Elliptic-Hyperbolic Systems" by Pretorius & Choptuik 2005
-                ! if (res_L2 < tol) then
-                    ! print *, "Lapse converged in ", iter, " iterations"
-                    exit
-                end if
-            end if
-
-
-        end do
-
-        if (iter == iter_max) then
-            print *, "WARNING: Max iterations reached without reaching tolerance"
-            print *, maxval(abs(res))
-        end if
 
         ! Update system's lapse variable
         this%lapse = lapse

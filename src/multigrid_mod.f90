@@ -193,13 +193,13 @@ module multigrid_mod
         ! Following Pretorius' thesis, we will just use relaxation methods with a higher iteration count to get a good approximation
         if (level == level_max) then
 
-            call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,100,u,res) ! 100 iterations for coarsest problem
+            call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,50,u,res) ! 100 iterations for coarsest problem
             return
         end if 
 
 
         ! Relax on this level (LeVeque "Finite Difference Methods for Ordinary and Partial Differential Equations", page 107 suggests 3 iterations)
-        call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,3,u,res) 
+        call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,10,u,res) 
 
         ! Restrict residual to coarse grid
         call restrict_grid(Nx/2,Ny/2,res,res_coarse)
@@ -217,7 +217,7 @@ module multigrid_mod
 
         ! Solve the error equation on next coarser grid
         error_coarse = 0.0_dp
-        call v_cycle(Nx/2,Ny/2,dx/2.0_dp,dy/2.0_dp,level_max,A_xx_coarse,A_yy_coarse,A_xy_coarse,A_x_coarse,A_y_coarse,A_coarse,f_coarse,level+1,error_coarse,res_coarse)
+        call v_cycle(Nx/2,Ny/2,dx*2.0_dp,dy*2.0_dp,level_max,A_xx_coarse,A_yy_coarse,A_xy_coarse,A_x_coarse,A_y_coarse,A_coarse,f_coarse,level+1,error_coarse,res_coarse)
 
 
         ! Interpolate error to finer grid and subtract from u to improve approximation
@@ -225,7 +225,7 @@ module multigrid_mod
         u = u - error_fine
 
         ! Take additional smoothing steps on current grid using new guess
-        call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,3,u,res) 
+        call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,10,u,res) 
 
 
 
@@ -252,9 +252,9 @@ module multigrid_mod
         real(dp) :: tol
         integer :: iter, iter_max 
 
-        tol = 1e-14_dp ! Residual Tolerance
+        tol = 1e-10_dp ! Residual Tolerance
         iter = 0 ! Initial iterations
-        iter_max = 100
+        iter_max = 1000
 
         ! This follows the "Full Multigrid" algorithm in LeVeque "Finite Difference Methods for Ordinary and Partial Differential Equations", page 109
         ! First, we recurse down to the *coarsest* grid and "exactly" solve the difference equation
@@ -271,48 +271,56 @@ module multigrid_mod
 
         ! If on coarsest level (level_max), solve problem "exactly" 
         ! Following the suggsestions in Leveque's book and Pretorius' thesis, we will just use relaxation methods with a higher iteration count to get a good approximation
-        if (level == level_max) then
+        ! if (level == level_max) then
 
-            call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,100,u,res) ! 100 iterations for coarsest problem
-            return
-        end if 
+        !     call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,1000,u,res) ! 100 iterations for coarsest problem
+        !     return
+        ! end if 
 
-        ! Restrict PDE coefficients
-        call restrict_grid(Nx/2,Ny/2,A_xx,A_xx_coarse)
-        call restrict_grid(Nx/2,Ny/2,A_yy,A_yy_coarse)
-        call restrict_grid(Nx/2,Ny/2,A_xy,A_xy_coarse)
-        call restrict_grid(Nx/2,Ny/2,A_x,A_x_coarse)
-        call restrict_grid(Nx/2,Ny/2,A_y,A_y_coarse)
-        call restrict_grid(Nx/2,Ny/2,A,A_coarse)
-        call restrict_grid(Nx/2,Ny/2,f,f_coarse)
+        ! ! Restrict PDE coefficients
+        ! call restrict_grid(Nx/2,Ny/2,A_xx,A_xx_coarse)
+        ! call restrict_grid(Nx/2,Ny/2,A_yy,A_yy_coarse)
+        ! call restrict_grid(Nx/2,Ny/2,A_xy,A_xy_coarse)
+        ! call restrict_grid(Nx/2,Ny/2,A_x,A_x_coarse)
+        ! call restrict_grid(Nx/2,Ny/2,A_y,A_y_coarse)
+        ! call restrict_grid(Nx/2,Ny/2,A,A_coarse)
+        ! call restrict_grid(Nx/2,Ny/2,f,f_coarse)
 
 
-        ! Solve the coarse grid problem(s) recursively
-        call full_multigrid(Nx/2,Ny/2,dx/2.0_dp,dy/2.0_dp,level_max,A_xx_coarse,A_yy_coarse,A_xy_coarse,A_x_coarse,A_y_coarse,A_coarse,f_coarse,level+1,u_coarse,res_coarse)
+        ! ! Solve the coarse grid problem(s) recursively
+        ! call full_multigrid(Nx/2,Ny/2,dx/2.0_dp,dy/2.0_dp,level_max,A_xx_coarse,A_yy_coarse,A_xy_coarse,A_x_coarse,A_y_coarse,A_coarse,f_coarse,level+1,u_coarse,res_coarse)
 
         
-        ! Interpolate u_coarse onto finer child grid as initial guess for solver
-        call interpolate_grid(Nx/2,Ny/2,u_coarse,u)
+        ! ! Interpolate u_coarse onto finer child grid as initial guess for solver
+        ! call interpolate_grid(Nx/2,Ny/2,u_coarse,u)
 
         ! Run the multigrid algorithm (V-cycle) using our improved initial guess
-        do while (iter < iter_max)
-            iter = iter + 1
+        if (level == 1) then
+            do while (iter < iter_max)
+                iter = iter + 1
 
+                call v_cycle(Nx,Ny,dx,dy,level_max,A_xx,A_yy,A_xy,A_x,A_y,A,f,level,u,res)
+                ! print *, "The residual on level 1 at iteration", iter, " is ",  maxval(abs(res(1:Nx,1:Ny)))
+
+
+                ! Check if the residual is below the tolerance
+                if (maxval(abs(res(1:Nx,1:Ny)))<tol) then
+                    ! print *, iter
+                    return
+                end if
+
+
+                if (iter == iter_max) then
+                    print *, "Max Iterations of V-Cycle reached with reaching residual tolerance!"
+                    print *, "Final residual error was ", maxval(abs(res))
+                    return
+                end if
+
+            end do
+        else 
             call v_cycle(Nx,Ny,dx,dy,level_max,A_xx,A_yy,A_xy,A_x,A_y,A,f,level,u,res)
+        end if
 
-            ! Check if the residual is below the tolerance
-            if ((level == 1) .and. (maxval(abs(res))<tol)) then
-                return
-            end if
-
-
-            if (iter == iter_max) then
-                print *, "Max Iterations of V-Cycle reached with reaching residual tolerance!"
-                print *, "Final residual error was ", maxval(abs(res))
-                return
-            end if
-
-        end do
 
 
 
