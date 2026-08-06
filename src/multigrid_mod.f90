@@ -29,26 +29,46 @@ module multigrid_mod
         real(dp), intent(out) :: u_fine(1-Ngz:2*Nx+Ngz,1-Ngz:2*Ny+Ngz)
         integer :: i, j, child_i, child_j
         real(dp) :: u_slope_x, u_slope_y
+        real(dp), parameter :: a=0.5625_dp, b=0.1875_dp, c=0.0625_dp ! Coefficients for Lagrange interpolation
 
 
-        ! Slope-limited Bilinear Interpolation
+        ! Bilinear Interpolation
+        ! do j = 1, Ny
+        !     child_j = 2*(j-1) + 1
+        !     do i = 1, Nx
+        !         child_i = 2*(i-1) + 1
+
+        !         ! Since our new cell centres are ∆x/4 away from the previous 
+        !         ! centre we must have 0.25 in front of slope terms
+        !         u_slope_x =  0.5_dp*(u_coarse(i+1,j) -  u_coarse(i-1,j))
+        !         u_slope_y =  0.5_dp*(u_coarse(i,j+1) -  u_coarse(i,j-1))
+
+        !         u_fine(child_i,child_j) = u_coarse(i,j) - 0.25_dp*u_slope_x - 0.25_dp*u_slope_y
+
+        !         u_fine(child_i+1,child_j) = u_coarse(i,j) + 0.25_dp*u_slope_x - 0.25_dp*u_slope_y
+
+        !         u_fine(child_i,child_j+1) = u_coarse(i,j) - 0.25_dp*u_slope_x + 0.25_dp*u_slope_y
+
+        !         u_fine(child_i+1,child_j+1) = u_coarse(i,j) + 0.25_dp*u_slope_x + 0.25_dp*u_slope_y
+
+
+        !     end do
+        ! end do
+
+        ! Bilinear Lagrange Interpolation
         do j = 1, Ny
             child_j = 2*(j-1) + 1
             do i = 1, Nx
                 child_i = 2*(i-1) + 1
 
-                ! Since our new cell centres are ∆x/4 away from the previous 
-                ! centre we must have 0.25 in front of slope terms
-                u_slope_x =  0.5_dp*(u_coarse(i+1,j) -  u_coarse(i-1,j))
-                u_slope_y =  0.5_dp*(u_coarse(i,j+1) -  u_coarse(i,j-1))
 
-                u_fine(child_i,child_j) = u_coarse(i,j) - 0.25_dp*u_slope_x - 0.25_dp*u_slope_y
+                u_fine(child_i,child_j) = a*u_coarse(i,j) + b*(u_coarse(i-1,j) + u_coarse(i,j-1)) +c*u_coarse(i-1,j-1)
 
-                u_fine(child_i+1,child_j) = u_coarse(i,j) + 0.25_dp*u_slope_x - 0.25_dp*u_slope_y
+                u_fine(child_i+1,child_j) = a*u_coarse(i,j) + b*(u_coarse(i+1,j) + u_coarse(i,j-1)) +c*u_coarse(i+1,j-1)
 
-                u_fine(child_i,child_j+1) = u_coarse(i,j) - 0.25_dp*u_slope_x + 0.25_dp*u_slope_y
+                u_fine(child_i,child_j+1) = a*u_coarse(i,j) + b*(u_coarse(i-1,j) + u_coarse(i,j+1)) +c*u_coarse(i-1,j+1)
 
-                u_fine(child_i+1,child_j+1) = u_coarse(i,j) + 0.25_dp*u_slope_x + 0.25_dp*u_slope_y
+                u_fine(child_i+1,child_j+1) =a*u_coarse(i,j) + b*(u_coarse(i+1,j) + u_coarse(i,j+1)) +c*u_coarse(i+1,j+1)
 
 
             end do
@@ -107,7 +127,7 @@ module multigrid_mod
         real(dp), intent(inout) :: u(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), res(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         real(dp) :: denom(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), omega
         integer :: i, j, it
-        omega = 1.0_dp ! Gauss-Seidel
+        omega = 1.3_dp ! Gauss-Seidel
 
 
 
@@ -252,7 +272,7 @@ module multigrid_mod
         real(dp) :: tol
         integer :: iter, iter_max 
 
-        tol = 1e-10_dp ! Residual Tolerance
+        tol = 1e-9_dp ! Residual Tolerance
         iter = 0 ! Initial iterations
         iter_max = 1000
 
@@ -312,7 +332,7 @@ module multigrid_mod
 
                 if (iter == iter_max) then
                     print *, "Max Iterations of V-Cycle reached with reaching residual tolerance!"
-                    print *, "Final residual error was ", maxval(abs(res))
+                    print *, "Final residual error was ", maxval(abs(res(1:Nx,1:Ny)))
                     return
                 end if
 

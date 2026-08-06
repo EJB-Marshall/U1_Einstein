@@ -56,7 +56,7 @@ module timestepping_mod
         real(dp) :: nu1, nu2, nu3, nu_norm, factor, eps
         integer :: i, j
         real(dp) :: eps_diss ! KO-Dissipation Parameter
-        eps_diss = 0.2_dp
+        eps_diss = 0.5_dp
 
         ! Initialise substep arrays
         ! k1(:,:,:,:) = 0.0_dp
@@ -211,11 +211,11 @@ module timestepping_mod
                         
 
         ! Apply Kreiss-Oliger Dissipation Filter
-        ! do k = 1, 17
-        !     ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
-        !     ! if ((k >22)) cycle ! Skip gauge variables
-        !     y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
-        ! end do
+        do k = 1, 21
+            ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+            ! if ((k >22)) cycle ! Skip gauge variables
+            y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
+        end do
 
         
         ! Update current timelevel array
@@ -241,7 +241,7 @@ module timestepping_mod
         integer :: p 
         real(dp) :: nu1, nu2, nu3, nu_norm, factor, eps_diss
         integer :: i, j, k
-        eps_diss = 0.2_dp
+        eps_diss = 0.5_dp
 
         ! Initialise substep arrays
         ! k1(:,:,:) = 0.0_dp
@@ -344,7 +344,7 @@ module timestepping_mod
         ! end do
 
         ! Apply Kreiss-Oliger Dissipation Filter
-        ! do k = 1, 17
+        ! do k = 1, 21
         !     ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
         !     ! if ((k >22)) cycle ! Skip gauge variables
         !     y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)

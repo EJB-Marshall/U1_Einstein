@@ -1,13 +1,8 @@
 import numpy as np
 from matplotlib import pyplot as plt
+from matplotlib import cm
 import h5py
 
-import numpy as np
-import h5py
-from scipy import integrate
-import matplotlib.pyplot as plt
-from scipy.optimize import newton
-from scipy.interpolate import CubicSpline
 
 #-----------------------------------------
 # Finite Difference Functions
@@ -24,12 +19,24 @@ def Dx(f,dx,direc):
         # Interior points
         df[2:n-2,:] = (1/12*f[0:n-4,:]-2/3*f[1:n-3,:]+2/3*f[3:n-1,:]-1/12*f[4:n,:])/(h)
         
-        # One-sided difference at boundaries
+        # # One-sided difference at boundaries
         df[0,:] = (-25/12*f[0,:] + 4*f[1,:] - 3*f[2,:] + 4/3*f[3,:] -1/4*f[4,:])/(h)
         df[1,:] = (-25/12*f[1,:] + 4*f[2,:] - 3*f[3,:] + 4/3*f[4,:] -1/4*f[5,:])/(h)
 
         df[-1,:] = (25/12*f[-1,:] - 4*f[-2,:] + 3*f[-3,:] - 4/3*f[-4,:] +1/4*f[-5,:])/(h)
         df[-2,:] = (25/12*f[-2,:] - 4*f[-3,:] + 3*f[-4,:] - 4/3*f[-5,:] +1/4*f[-6,:])/(h)
+
+        # # #2nd Order Central Finite Difference
+        # df[1:n-1,:] = (-f[0:n-2,:]+f[2:n,:])/(2*h)
+
+        # #Periodic Boundary Condition
+        # df[0,:] = (-f[n-1,:]+f[1,:])/(2*h)
+        # df[n-1,:] = (-f[n-2,:]+f[0,:])/(2*h)
+
+        # df[1,:] = (f[n-1,:]-8*f[0,:]+8*f[2,:]-f[3,:])/(12*h)
+        # df[0,:] = (f[n-2,:]-8*f[n-1,:]+8*f[1,:]-f[2,:])/(12*h)
+        # df[n-2,:] = (f[n-4,:]-8*f[n-3,:]+8*f[n-1,:]-f[0,:])/(12*h)
+        # df[n-1,:] = (f[n-3,:]-8*f[n-2,:]+8*f[0,:]-f[1,:])/(12*h)
 
     elif direc == 2:
         # Interior points
@@ -41,6 +48,17 @@ def Dx(f,dx,direc):
 
         df[:,-1] = (25/12*f[:,-1] - 4*f[:,-2] + 3*f[:,-3] - 4/3*f[:,-4] +1/4*f[:,-5])/(h)
         df[:,-2] = (25/12*f[:,-2] - 4*f[:,-3] + 3*f[:,-4] - 4/3*f[:,-5] +1/4*f[:,-6])/(h)
+
+        # df[:,1:n-1] = (-f[:,0:n-2]+f[:,2:n])/(2*h)
+        
+        #Periodic Boundary Condition
+        # df[0] = (-f[:,n-1]+f[:,1])/(2*h)
+        # df[n-1] = (-f[:,n-2]+f[:,0])/(2*h)
+
+        # df[:,1] = (f[:,n-1]-8*f[:,0]+8*f[:,2]-f[:,3])/(12*h)
+        # df[:,0] = (f[:,n-2]-8*f[:,n-1]+8*f[:,1]-f[:,2])/(12*h)
+        # df[:,n-2] = (f[:,n-4]-8*f[:,n-3]+8*f[:,n-1]-f[:,0])/(12*h)
+        # df[:,n-1] = (f[:,n-3]-8*f[:,n-2]+8*f[:,0]-f[:,1])/(12*h)
 
     
     return df
@@ -382,13 +400,13 @@ dx_list = []
 N_list = []
 
 
-file_names = ['test_N26_K0p3_nparam5p0_eps1e-2.hdf5','test_N52_K0p3_nparam5p0_eps1e-2.hdf5','test_N104_K0p3_nparam5p0_eps1e-2.hdf5']#,'test_N208_K0p3_nparam5p0_eps1e-2.hdf5']#,'test_N416_K0p3_nparam5p0_eps1e-2.hdf5']
+file_names = ['N32_Test.hdf5','N64_Test.hdf5','N128_Test.hdf5']#,'N256_Test.hdf5']#,'N512_K0p2_nparam5p0_eps1e-3.hdf5']
 
 for k in range(len(file_names)):
     Output = h5py.File('../HDF_Files/'+file_names[k], 'r')
 
-    time = 50
-    Var = 17
+    time = 12
+    Var = 12
 
     # Load solution data
     soln = Output['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -416,7 +434,7 @@ for k in range(len(file_names)):
     C_M1, C_M2, C_M3, C_H, C1_112, C1_122,\
           C1_132, C1_133, C1_233, C4, C_H_T1, \
     C_H_T2, C_H_T3, C_H_T4, C_H_T5, C_H_T6 = constraint_eval(soln,lmbda,K,dx,t)
-    l2norm = computel2norm(C_M3,dx)
+    l2norm = computel2norm(C_H,dx)
     # l2norm = compute_integral_abs(C4,dx)
 
     # plt.plot(t,np.max(np.abs(C_H),axis=(1,2)),label = 'max|C_H|')
@@ -434,8 +452,9 @@ for k in range(len(file_names)):
     t_list.append(t)
     norm_list.append(l2norm)
     # grid_list.append(grid)
-    convergence_list.append(soln[time,Var,:,:])
-    convergence_arrays.append(soln[:,Var,:,:])
+    # convergence_list.append(soln[time,Var,:,:])
+    convergence_list.append(C_H[time,:,:])
+    # convergence_arrays.append(soln[:,Var,:,:])
     print(soln[time,Var,:,:].shape)
     dx_list.append(dx)
     N_list.append(Nx)
@@ -458,10 +477,10 @@ plt.rc('font', size=16)
 
 
 plt.figure(1)
-plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$26$')
-plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$52$')
-plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$104$')
-# plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$208$')
+plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$32$')
+plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$64$')
+plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$128$')
+# plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$256$')
 # # plt.plot(t_list[0],norm_list[0],label=r'$50$')
 # plt.plot(t_list[1],norm_list[1],label=r'$100$')
 # plt.plot(t_list[2],norm_list[2],label=r'$200$')
@@ -485,10 +504,10 @@ plt.show()
 
 
 # plt.figure(2)
-# plt.plot(grid_list[0][:,0],np.log2(np.abs(convergence_list[0][:,0]-avg_high_res[-1][:,0])),label=r'$50$')
-# plt.plot(grid_list[1][:,0],np.log2(np.abs(convergence_list[1][:,0]-avg_high_res[-2][:,0])),label=r'$100$')
-# plt.plot(grid_list[2][:,0],np.log2(np.abs(convergence_list[2][:,0]-avg_high_res[-3][:,0])),label=r'$200$')
-# plt.xlabel(r'$t$')
+# plt.plot(grid_list[0][:,0],np.log2(np.abs(convergence_list[0][:,0]-avg_high_res[-1][:,0])),label=r'$32$')
+# plt.plot(grid_list[1][:,0],np.log2(np.abs(convergence_list[1][:,0]-avg_high_res[-2][:,0])),label=r'$64$')
+# plt.plot(grid_list[2][:,0],np.log2(np.abs(convergence_list[2][:,0]-avg_high_res[-3][:,0])),label=r'$128$')
+# plt.xlabel(r'$x$')
 # plt.ylabel(r'$\log_{2}\|\Delta\|_{2}$')
 # plt.legend()
 # # plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)
@@ -499,7 +518,24 @@ plt.show()
 # plt.show()
 
 
+# #-------------------------------
+# # 3D Plot of Error
+# #------------------------------
+# fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
 
+# CS = ax.plot_surface(grid_list[2],grid_list[2].T,np.log2(np.abs(convergence_list[2][:,:]-avg_high_res[-3][:,:])), cmap=cm.coolwarm)
+
+
+# # plt.colorbar()
+# # ax.set_zlim(-1.1,1.1)
+# plt.title(f"$C_H \log_{2}(|\Delta|)$")
+# plt.show()
+
+
+
+#-----------------------------------------
+# Table of L1, L2, and L_inf errors
+#-----------------------------------------
 
 # norm1_L2 = computel2norm_single(convergence_list[0][:]-avg_high_res[-1][:],dx_list[0])
 # norm2_L2 = computel2norm_single(convergence_list[1][:]-avg_high_res[-2][:],dx_list[1])

@@ -44,7 +44,7 @@ module einstein_euler_initial_data_mod
         
         ! Perturbation Parameters
         a = 1.0_dp
-        eps = 1e-7_dp
+        eps = 1e-1_dp
         ! eps = aux3 ! Used for parameter search runs
         print *, "eps = ", eps
         a1 = a
@@ -57,7 +57,7 @@ module einstein_euler_initial_data_mod
         b3 = eps
         
         
-        ! Set initial values for n, sigma, H, zeta, nu^{A}
+        ! ! Set initial values for n, sigma, H, zeta, nu^{A}
 
         !------------------- Initial Data for Spatially Homogeneous Perturbations -----------------------
         H = a1
@@ -105,7 +105,7 @@ module einstein_euler_initial_data_mod
         ! nu3 = 0.0_dp
 
 
-        ! ! Initial guess for psi:
+        ! Initial guess for psi:
         psi = 1.0_dp
         psi0 = 1.0_dp
         tol = 1e-9_dp
@@ -311,6 +311,30 @@ module einstein_euler_initial_data_mod
         ! nu2 = 0.0_dp
         ! nu3 = 0.0_dp
         ! zeta = 0.0_dp
+
+
+        ! Gauge Wave Test: 
+        ! e11 = 1.0_dp/sqrt(1.0_dp - 0.2_dp*sin(patches%cgrid%coordinates_x - t0))
+        ! e22 = 1.0_dp
+        ! e33 = 1.0_dp
+        ! sigma_plus = -(0.2_dp*cos(patches%cgrid%coordinates_x - t0))/(6.0_dp*(1.0_dp - 0.2_dp*sin(patches%cgrid%coordinates_x - t0))**(3.0_dp/2.0_dp))
+        ! sigma_minus = 0.0_dp
+        ! sigma_times = 0.0_dp
+        ! sigma2 = 0.0_dp
+        ! sigma3 = 0.0_dp
+        ! ahat1 = 0.0_dp
+        ! ahat2 = 0.0_dp
+        ! H = (0.2_dp*cos(patches%cgrid%coordinates_x - t0))/(6.0_dp*(1.0_dp - 0.2_dp*sin(patches%cgrid%coordinates_x - t0))**(3.0_dp/2.0_dp))
+        ! nhat = 0.0_dp
+        ! n_plus = 0.0_dp
+        ! n_times = 0.0_dp
+        ! T_00 = 0.0_dp
+        ! T_01 = 0.0_dp
+        ! T_02 = 0.0_dp
+        ! T_03 = 0.0_dp
+        ! alpha = sqrt((1.0_dp - 0.2_dp*sin(patches%cgrid%coordinates_x - t0)))
+        ! udot1 = -(0.2_dp*cos(patches%cgrid%coordinates_x - t0))/(2.0_dp*(1.0_dp - 0.2_dp*sin(patches%cgrid%coordinates_x - t0))**(3.0_dp/2.0_dp))
+        ! udot2 = 0.0_dp
 
         ! Compute Fluid Variable:
         rho = psi**(-6)*T_00 ! For conformally re-scaled initial matter distribution

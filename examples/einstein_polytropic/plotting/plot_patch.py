@@ -8,8 +8,7 @@ from scipy.integrate import cumulative_trapezoid
 
 
 ### Load HDF File
-# Output_1 = h5py.File('../HDF_Files/PSearch_K0p95/PSearch_N400_K0p95_Lmbda1_eps1p000e-05.hdf5', 'r')
-Output_1 = h5py.File('../HDF_Files/test_N100_K0p2_nparam5p0_eps1e-2.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/N32_FLRW_Test.hdf5', 'r')
 
 # Load solution data
 soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -466,9 +465,9 @@ t_var = t
     
 # Compute max over domain
 # plt.figure(1)
-plt.plot(t_var[:],computeH3norm(nu1,dx),label=r'$\|nu_{1}\|_{\dot{H}^{s}}$')
-plt.plot(t_var[:],computeH3norm(nu2,dx),label=r'$\|nu_{2}\|_{\dot{H}^{s}}$')
-plt.plot(t_var[:],computeH3norm(rho/(3*H**2),dx),label=r'$\|\rho/(3H^{2})\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[:],computeH3norm(nu1,dx),label=r'$\|nu_{1}\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[:],computeH3norm(nu2,dx),label=r'$\|nu_{2}\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[:],computeH3norm(rho,dx),label=r'$\|\rho/(3H^{2})\|_{\dot{H}^{s}}$')
 # plt.plot(t[:],np.max(np.abs(H),axis=(1,2))[:],label=r'$\max |H|$')
 # plt.plot(t[:],np.min(np.abs(alpha),axis=(1,2))[:],'--',label=r'$\min |\alpha|$')
 # plt.plot(t_var[:],np.max(np.abs(2*sigma_scalar/(6*H**2)),axis=(1,2))[:],label=r'$\max |\sigma_{AB}\sigma^{AB}/(6H^2)|$')
@@ -476,19 +475,19 @@ plt.plot(t_var[:],computeH3norm(rho/(3*H**2),dx),label=r'$\|\rho/(3H^{2})\|_{\do
 # plt.plot(t_var[:],np.max(np.abs(T_00_EW_norm),axis=(1,2))[:],label=r'$\max |\nabla_{A}T_{00}|/(T_{00}*H)$')
 # plt.plot(t_var[:],np.max(np.abs(ricci_scalar_3/(6*H**2)),axis=(1,2))[:],label=r'$\max |{}^{(3)}R/(6H^2)|$')
 # plt.plot(t_var[:],np.max(np.abs(T_00/(3*H**2)),axis=(1,2))[:],label=r'$\max |T_{00}/(3H^2)|$')
-# plt.plot(t_var[:],np.min(np.abs(T_00/(3*H**2)),axis=(1,2))[:],label=r'$\min |T_{00}/(3H^2)|$')
-# plt.plot(t_var[:],np.max(np.abs(E_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)|$')
-# plt.plot(t_var[:],np.max(np.abs(H_weyl_norm),axis=(1,2))[:],label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
+# # plt.plot(t_var[:],np.min(np.abs(T_00/(3*H**2)),axis=(1,2))[:],label=r'$\min |T_{00}/(3H^2)|$')
+# # plt.plot(t_var[:],np.max(np.abs(E_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)|$')
+# # plt.plot(t_var[:],np.max(np.abs(H_weyl_norm),axis=(1,2))[:],label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
 # plt.plot(t_var[:],np.max(np.abs(Weyl_C_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{C}/H^4|$')
 # plt.plot(t_var[:],np.max(np.abs(Weyl_P_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{P}/(H^4)|$')
 # plt.plot(t_var[:],np.max(np.abs(kretschmann_scalar_3_normalised),axis=(1,2))[:],label=r'$\max |{}^{(3)}K/H^4|$')
-# plt.plot(t[:],np.max(np.abs(-1 + T_00/(3*H**2) + 2*sigma_scalar/(6*H**2) - ricci_scalar_3/(6*H**2)),axis=(1,2))[:],label=r'$\max |C_{H}|$')
-# plt.plot(t[:],np.max(np.abs(C_H/H**2),axis=(1,2))[:],label=r'$\max |C_{H}|$')
-# plt.plot(t[:],np.max(np.abs(spatial_det),axis=(1,2))[:],label=r'$\max |\sqrt{h}|$')
-plt.xlabel(r'$t$')
-plt.yscale('log')
-plt.legend()
-plt.show()
+# # plt.plot(t[:],np.max(np.abs(-1 + T_00/(3*H**2) + 2*sigma_scalar/(6*H**2) - ricci_scalar_3/(6*H**2)),axis=(1,2))[:],label=r'$\max |C_{H}|$')
+# # plt.plot(t[:],np.max(np.abs(C_H/H**2),axis=(1,2))[:],label=r'$\max |C_{H}|$')
+# # plt.plot(t[:],np.max(np.abs(spatial_det),axis=(1,2))[:],label=r'$\max |\sqrt{h}|$')
+# plt.xlabel(r'$t$')
+# plt.yscale('log')
+# plt.legend()
+# plt.show()
 
 
 # # Compute averages over domain
@@ -671,16 +670,16 @@ i = -1
 #-----------------------------------
 var = 14
 fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
-skip = 1
+skip = 2
 for i in range(0,np.shape(t)[0],1):
-
     
-        CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],T_00[i,::skip,::skip], cmap=cm.coolwarm)
+        CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],alpha[i,::skip,::skip], cmap=cm.coolwarm)
+        # ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],1.0/np.sqrt(1.0 - 0.2*np.sin(x_coords[::skip,::skip] - t[i])))
         # plt.colorbar()
         # ax.set_zlim(-0.1,0.1)
         plt.draw()
         plt.title(t[i])
-        plt.pause(0.05)
+        plt.pause(0.1)
         ax.cla()
 
 

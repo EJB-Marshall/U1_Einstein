@@ -5,6 +5,7 @@ module einstein_euler_mod
     use diff_op_mod
     use read_parameters_mod, only: aux1, aux2
     use multigrid_mod
+    use timestepping_mod, only: KO_Diss_Filter
     implicit none
     real(dp), parameter :: pi = acos(-1.0_dp)
 
@@ -160,7 +161,7 @@ module einstein_euler_mod
                 p_new = p_old - p_fun/dp_fun
             end where
         
-            where (abs(p_new - p_old) < 1e-10_dp) converged = .true.
+            where (abs(p_new - p_old) < 1e-12_dp) converged = .true.
 
             if (all(converged)) then
                 exit
@@ -366,7 +367,7 @@ module einstein_euler_mod
     !     denom = -2.0_dp/(dx**2)*(A1 + A2) + A6
 
     !     ! SOR Iterative Update (Currently assumes dx=dy!)
-    !     tol = 1e-11_dp
+    !     tol = 1e-10_dp
     !     iter = 0
     !     omega = 1.8_dp
     !     iter_max = 100000
@@ -540,12 +541,16 @@ module einstein_euler_mod
         
 
         ! ! Compute *Total* Stress-Energy Tensor Components (Both indices down!)
-        T_11_down = Gamma2*(mu + pressure)*nu1**2 + pressure
-        T_22_down = Gamma2*(mu + pressure)*nu2**2 + pressure
-        T_33_down = Gamma2*(mu + pressure)*nu3**2 + pressure
-        ! T_11_down = 0.0_dp
-        ! T_22_down = 0.0_dp
-        ! T_33_down = 0.0_dp
+        ! T_11_down = Gamma2*(mu + pressure)*nu1**2 + pressure
+        ! T_22_down = Gamma2*(mu + pressure)*nu2**2 + pressure
+        ! T_33_down = Gamma2*(mu + pressure)*nu3**2 + pressure
+
+        ! Stress-Energy Components for Vacuum
+        T_11_down = 0.0_dp
+        T_22_down = 0.0_dp
+        T_33_down = 0.0_dp
+
+        
 
 
         ! Compute Iteration Coefficients
@@ -559,6 +564,20 @@ module einstein_euler_mod
         A = -(6.0_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(T_00 + T_11_down + T_22_down + T_33_down) + 3.0_dp)
         f = -3.0_dp
 
+
+        ! Hamiltonian Constraint Modified Coefficients
+        ! A_xx = E11**2 + E21**2
+        ! A_yy = E12**2 + E22**2
+        ! A_xy = 2.0_dp*(E11*E12 + E21*E22)
+        ! A_x = E11*FD_C2_fun(dx,Nx,Ngz,1,E11) + E12*FD_C2_fun(dx,Nx,Ngz,2,E11) + E21*FD_C2_fun(dx,Nx,Ngz,1,E21) + E22*FD_C2_fun(dx,Nx,Ngz,2,E21) &
+        !     - TwoSqrt3*E11*Ahat1 - TwoSqrt3*E21*Ahat2
+        ! A_y = E11*FD_C2_fun(dx,Nx,Ngz,1,E12) + E12*FD_C2_fun(dx,Nx,Ngz,2,E12) + E21*FD_C2_fun(dx,Nx,Ngz,1,E22) + E22*FD_C2_fun(dx,Nx,Ngz,2,E22) &
+        !     - TwoSqrt3*E12*Ahat1 - TwoSqrt3*E22*Ahat2
+        ! A = -( -Sqrt3*(E11*FD_C2_fun(dx,Nx,Ngz,1,Ahat1) + E12*FD_C2_fun(dx,Nx,Ngz,2,Ahat1)) - Sqrt3*(E21*FD_C2_fun(dx,Nx,Ngz,1,Ahat2) + E22*FD_C2_fun(dx,Nx,Ngz,2,Ahat2)) &
+        !     + 7.5_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(Nhat**2 + N_times**2 + N_plus**2) &
+        !     + 4.5_dp*(Ahat1**2 + Ahat2**2) + (3.0_dp*T_00 + 1.5_dp*(T_11_down + T_22_down + T_33_down)) + 3.0_dp/2.0_dp)
+        ! f = -3.0_dp
+
         ! A_xx = 1.0_dp
         ! A_yy = 1.0_dp
         ! A_xy = 0.0_dp
@@ -569,7 +588,6 @@ module einstein_euler_mod
         ! lapse = 1.0_dp
         lapse = this%lapse
         call full_multigrid(Nx,Ny,dx,dy,6,A_xx,A_yy,A_xy,A_x,A_y,A,f,1,lapse,res)
-
 
         ! Update system's lapse variable
         this%lapse = lapse
@@ -1027,7 +1045,8 @@ module einstein_euler_mod
                     Sigma2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), N_plus(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     N_times(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Nhat(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     Ahat1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), Ahat2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    q(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), H
+                    q(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), H, &
+                    C_H(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
 
         ! Matter/Fluid Variables
         real(dp) :: T_00(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_01(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_02(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), T_03(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), & ! Stress-Energy components with both indices up!
@@ -1052,7 +1071,7 @@ module einstein_euler_mod
                     udot1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     udot2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     alpha0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    kappa, tau, dttau
+                    kappa, tau, dttau, delta_1, delta_2
 
         ! Define parameters for frequently used square roots etc.
         real(dp), parameter :: Sqrt3 = sqrt(3.0_dp), TwoSqrt3 = 2.0_dp*sqrt(3.0_dp)
@@ -1094,10 +1113,17 @@ module einstein_euler_mod
         nu3 = prims(:,:,4)
 
 
+        ! Compute Hamiltonian Constraint:
+        C_H = 2.0_dp/Sqrt3*(E11*FD_C2_fun(dx,Nx,Ngz,1,Ahat1) + E12*FD_C2_fun(dx,Nx,Ngz,2,Ahat1) + E21*FD_C2_fun(dx,Nx,Ngz,1,Ahat2) + E22*FD_C2_fun(dx,Nx,Ngz,2,Ahat2))&
+                    + 1.0_dp - 4.0_dp*(Ahat1**2 + Ahat2**2) &
+                    - 1.0_dp*(Nhat**2 + N_times**2 + N_plus**2) - 1.0_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma2**2 + Sigma3**2 + Sigma_times**2) &
+                    - 1.0_dp*T_00
+
+
         !#---------------------------------------
         !# Gauge Quantities for CMC Slicing
         !#---------------------------------------
-        R3 = 0.0_dp
+        R3 = 0.0_dp 
         ! alpha = 1.0_dp
         ! udot1 = 0.0_dp
         ! udot2 = 0.0_dp
@@ -1132,23 +1158,23 @@ module einstein_euler_mod
         
 
         ! ! Compute *Total* Stress-Energy Tensor Components (Both indices down!)
-        T_00_down = T_00
-        T_01_down = -T_01
-        T_02_down = -T_02
-        T_03_down = -T_03
-        T_11_down = Gamma2*(mu + pressure)*nu1**2 + pressure
-        T_12_down = Gamma2*(mu + pressure)*nu1*nu2
-        T_13_down = Gamma2*(mu + pressure)*nu1*nu3
-        T_22_down = Gamma2*(mu + pressure)*nu2**2 + pressure
-        T_23_down = Gamma2*(mu + pressure)*nu2*nu3
-        T_33_down = Gamma2*(mu + pressure)*nu3**2 + pressure
+        ! T_00_down = T_00
+        ! T_01_down = -T_01
+        ! T_02_down = -T_02
+        ! T_03_down = -T_03
+        ! T_11_down = Gamma2*(mu + pressure)*nu1**2 + pressure
+        ! T_12_down = Gamma2*(mu + pressure)*nu1*nu2
+        ! T_13_down = Gamma2*(mu + pressure)*nu1*nu3
+        ! T_22_down = Gamma2*(mu + pressure)*nu2**2 + pressure
+        ! T_23_down = Gamma2*(mu + pressure)*nu2*nu3
+        ! T_33_down = Gamma2*(mu + pressure)*nu3**2 + pressure
 
-        T_11 = T_11_down
-        T_12 = T_12_down
-        T_13 = T_13_down
-        T_22 = T_22_down
-        T_23 = T_23_down
-        T_33 = T_33_down
+        ! T_11 = T_11_down
+        ! T_12 = T_12_down
+        ! T_13 = T_13_down
+        ! T_22 = T_22_down
+        ! T_23 = T_23_down
+        ! T_33 = T_33_down
 
         ! Stress-Energy Components with *only* cosmological constant term
         ! T_00 = lmbda
@@ -1164,16 +1190,16 @@ module einstein_euler_mod
 
 
         ! Stress-Energy Components for Vacuum
-        ! T_00_down = 0.0_dp
-        ! T_01_down = 0.0_dp
-        ! T_02_down = 0.0_dp
-        ! T_03_down = 0.0_dp
-        ! T_11_down = 0.0_dp
-        ! T_12_down = 0.0_dp
-        ! T_13_down = 0.0_dp
-        ! T_22_down = 0.0_dp
-        ! T_23_down = 0.0_dp
-        ! T_33_down = 0.0_dp
+        T_00_down = 0.0_dp
+        T_01_down = 0.0_dp
+        T_02_down = 0.0_dp
+        T_03_down = 0.0_dp
+        T_11_down = 0.0_dp
+        T_12_down = 0.0_dp
+        T_13_down = 0.0_dp
+        T_22_down = 0.0_dp
+        T_23_down = 0.0_dp
+        T_33_down = 0.0_dp
 
 
         !---------------- Frame Coordinate Components -------------!
@@ -1213,13 +1239,28 @@ module einstein_euler_mod
                         - 0.5_dp*Nhat*(udot1 - TwoSqrt3*Ahat1) - TwoSqrt3*Nhat*N_times + 1.0_dp/TwoSqrt3*udot1*(udot2 + Sqrt3*Ahat2) &
                         +1.0_dp/TwoSqrt3*udot2*(udot1 +  Sqrt3*Ahat1) + Sqrt3*T_12_down
 
+
         sources(:,:,13) = (q + 1.0_dp)*Ahat1 - (1.0_dp/Sqrt3*udot1 + Ahat1) - 2.0_dp*Sigma_plus*(1.0_dp/TwoSqrt3*udot1 + 2.0_dp*Ahat1) + Sigma3*(0.5_dp*udot1 + TwoSqrt3*Ahat2) &
                         + R3*(1.0_dp/TwoSqrt3*udot1 - Ahat2) - TwoSqrt3*N_times*Sigma_minus - Sqrt3*Nhat*Sigma3 - TwoSqrt3*N_plus*Sigma_times &
-                        + Sqrt3*T_01_down
+                        + Sqrt3*T_01_down + 0.0_dp*C_H
 
         sources(:,:,14) = (q + 1.0_dp)*Ahat2 - (1.0_dp/Sqrt3*udot2 + Ahat2) + (Sigma_plus + Sqrt3*Sigma_minus)*(1.0_dp/TwoSqrt3*udot2 + 2.0_dp*Ahat2) &
                         + Sigma3*(0.5_dp*udot1 + TwoSqrt3*Ahat1) - R3*(1.0_dp/TwoSqrt3*udot1 - Ahat1) - Nhat*(3.0_dp*Sigma_plus - Sqrt3*Sigma_minus) &
-                        + Sqrt3*N_times*Sigma3 +  TwoSqrt3*N_plus*Sigma2 + Sqrt3*T_02_down
+                        + Sqrt3*N_times*Sigma3  + TwoSqrt3*N_plus*Sigma2 + Sqrt3*T_02_down + 0.0_dp*C_H
+
+
+        !------- Alternative Constraint Modified Ahat Equations --------
+        ! delta_1 = -0.6_dp
+        ! delta_2 = delta_1
+
+        ! sources(:,:,13) = (q + 1.0_dp)*Ahat1 - (1.0_dp/Sqrt3*udot1 + Ahat1) - 2.0_dp*Sigma_plus*(1.0_dp/TwoSqrt3*udot1 + (-3.0_dp*delta_1 - 1.0_dp)*Ahat1) + Sigma3*(0.5_dp*udot1 + Sqrt3*(-3.0_dp*delta_1 - 1.0_dp)*Ahat2) &
+        !                 + R3*(1.0_dp/TwoSqrt3*udot1 - Ahat2) + TwoSqrt3*delta_1*N_times*Sigma_minus + Sqrt3*delta_1*Nhat*Sigma3 + TwoSqrt3*delta_1*N_plus*Sigma_times &
+        !                 - Sqrt3*delta_1*T_01_down  + 1.0_dp*C_H
+
+        ! sources(:,:,14) = (q + 1.0_dp)*Ahat2 - (1.0_dp/Sqrt3*udot2 + Ahat2) + (Sigma_plus + Sqrt3*Sigma_minus)*(1.0_dp/TwoSqrt3*udot2 - (1.0_dp + 3.0_dp*delta_2)*Ahat2) &
+        !                 + Sigma3*(0.5_dp*udot1 - Sqrt3*(1.0_dp + 3.0_dp*delta_2)*Ahat1) - R3*(1.0_dp/TwoSqrt3*udot1 - Ahat1) + delta_2*Nhat*(3.0_dp*Sigma_plus - Sqrt3*Sigma_minus) &
+        !                 - Sqrt3*delta_2*N_times*Sigma3 - TwoSqrt3*delta_2*N_plus*Sigma2 - Sqrt3*delta_2*T_02_down  + 1.0_dp*C_H
+        !-------------
 
 
         sources(:,:,15) = (q + 1.0_dp)*Nhat  - Nhat*(Sigma_plus + Sqrt3*Sigma_minus + 1.0_dp) - N_times*(R3 - Sqrt3*Sigma3) + 1.0_dp/TwoSqrt3*udot1*(R3 + Sqrt3*Sigma3) &
@@ -1253,21 +1294,21 @@ module einstein_euler_mod
         ! T_23 = T_23_down
         ! T_33 = T_33_down
 
-        sources(:,:,18) = 2.0_dp*(q + 1.0_dp)*T_00 + udot1*T_01 + udot2*T_02 - 3.0_dp*T_00 + 2.0_dp*(Sqrt3*Ahat1 - udot1)*T_01 + 2.0_dp*(Sqrt3*Ahat2 - udot2)*T_02 &
-                        - (T_11 + T_22 + T_33) + 2.0_dp*Sigma_plus*T_11 - (Sigma_plus + Sqrt3*Sigma_minus)*T_22 - (Sigma_plus - Sqrt3*Sigma_minus)*T_33 - TwoSqrt3*Sigma3*T_12 &
-                        - TwoSqrt3*Sigma2*T_13 - TwoSqrt3*Sigma_times*T_23
+        ! sources(:,:,18) = 2.0_dp*(q + 1.0_dp)*T_00 + udot1*T_01 + udot2*T_02 - 3.0_dp*T_00 + 2.0_dp*(Sqrt3*Ahat1 - udot1)*T_01 + 2.0_dp*(Sqrt3*Ahat2 - udot2)*T_02 &
+        !                 - (T_11 + T_22 + T_33) + 2.0_dp*Sigma_plus*T_11 - (Sigma_plus + Sqrt3*Sigma_minus)*T_22 - (Sigma_plus - Sqrt3*Sigma_minus)*T_33 - TwoSqrt3*Sigma3*T_12 &
+        !                 - TwoSqrt3*Sigma2*T_13 - TwoSqrt3*Sigma_times*T_23
 
-        sources(:,:,19) = 2.0_dp*(q + 1.0_dp)*T_01 + udot1*T_11 + udot2*T_12 - (4.0_dp - 2.0_dp*Sigma_plus)*T_01 - udot1*T_00 + (3.0_dp*Sqrt3*Ahat1 - udot1)*T_11 &
-                        + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_12 - Sqrt3*Ahat1*(T_11 + T_22 + T_33) - T_02*(R3 + Sqrt3*Sigma3) - TwoSqrt3*Sigma2*T_03 &
-                        - Sqrt3*Nhat*T_12 - TwoSqrt3*N_plus*T_23 - Sqrt3*N_times*(T_22 - T_33)
+        ! sources(:,:,19) = 2.0_dp*(q + 1.0_dp)*T_01 + udot1*T_11 + udot2*T_12 - (4.0_dp - 2.0_dp*Sigma_plus)*T_01 - udot1*T_00 + (3.0_dp*Sqrt3*Ahat1 - udot1)*T_11 &
+        !                 + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_12 - Sqrt3*Ahat1*(T_11 + T_22 + T_33) - T_02*(R3 + Sqrt3*Sigma3) - TwoSqrt3*Sigma2*T_03 &
+        !                 - Sqrt3*Nhat*T_12 - TwoSqrt3*N_plus*T_23 - Sqrt3*N_times*(T_22 - T_33)
 
 
-        sources(:,:,20) = 2.0_dp*(q + 1.0_dp)*T_02 + udot1*T_12 + udot2*T_22 - (4.0_dp + Sigma_plus + Sqrt3*Sigma_minus)*T_02 - udot2*T_00 + (3.0_dp*Sqrt3*Ahat1 - udot1)*T_12 &
-                        + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_22 - Sqrt3*Ahat2*(T_11 + T_22 + T_33) + (R3 - Sqrt3*Sigma3)*T_01 - TwoSqrt3*Sigma_times*T_03 &
-                        + Sqrt3*N_times*T_12 + TwoSqrt3*N_plus*T_13 + Sqrt3*Nhat*(T_11 - T_33)
+        ! sources(:,:,20) = 2.0_dp*(q + 1.0_dp)*T_02 + udot1*T_12 + udot2*T_22 - (4.0_dp + Sigma_plus + Sqrt3*Sigma_minus)*T_02 - udot2*T_00 + (3.0_dp*Sqrt3*Ahat1 - udot1)*T_12 &
+        !                 + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_22 - Sqrt3*Ahat2*(T_11 + T_22 + T_33) + (R3 - Sqrt3*Sigma3)*T_01 - TwoSqrt3*Sigma_times*T_03 &
+        !                 + Sqrt3*N_times*T_12 + TwoSqrt3*N_plus*T_13 + Sqrt3*Nhat*(T_11 - T_33)
 
-        sources(:,:,21) = 2.0_dp*(q + 1.0_dp)*T_03 + udot1*T_13 + udot2*T_23 - (4.0_dp + Sigma_plus - Sqrt3*Sigma_minus)*T_03 + (3.0_dp*Sqrt3*Ahat1 - udot1)*T_13 &
-                        + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_23 - Sqrt3*N_times*T_13 + Sqrt3*Nhat*T_23
+        ! sources(:,:,21) = 2.0_dp*(q + 1.0_dp)*T_03 + udot1*T_13 + udot2*T_23 - (4.0_dp + Sigma_plus - Sqrt3*Sigma_minus)*T_03 + (3.0_dp*Sqrt3*Ahat1 - udot1)*T_13 &
+        !                 + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_23 - Sqrt3*N_times*T_13 + Sqrt3*Nhat*T_23
 
 
 
@@ -1288,10 +1329,10 @@ module einstein_euler_mod
         !                 + (3.0_dp*Sqrt3*Ahat2 - udot2)*T_23 - Sqrt3*N_times*T_13 + Sqrt3*Nhat*T_23
 
 
-        ! sources(:,:,18) = 0.0_dp
-        ! sources(:,:,19) = 0.0_dp
-        ! sources(:,:,20) = 0.0_dp
-        ! sources(:,:,21) = 0.0_dp
+        sources(:,:,18) = 0.0_dp
+        sources(:,:,19) = 0.0_dp
+        sources(:,:,20) = 0.0_dp
+        sources(:,:,21) = 0.0_dp
 
 
         contains 
@@ -1395,7 +1436,9 @@ module einstein_euler_mod
         real(dp) :: alpha(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     R3(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
                     udot1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
-                    udot2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
+                    udot2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    alpha_e1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
+                    alpha_e2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
 
             
 
@@ -1412,6 +1455,7 @@ module einstein_euler_mod
 
         ! Define parameters for frequently used square roots etc.
         real(dp), parameter :: Sqrt3 = sqrt(3.0_dp), TwoSqrt3 = 2.0_dp*sqrt(3.0_dp)
+        real(dp) :: delta_1, delta_2
 
         dx = cgrid%dx
         dy = cgrid%dy
@@ -1455,23 +1499,23 @@ module einstein_euler_mod
         cons_fluid(:,:,3) = T_02
         cons_fluid(:,:,4) = T_03
 
-        call conserved_to_primitive(this,cgrid,t,cons_fluid,prims)
-        ! prims(:,:,:) = 0.0_dp ! Vacuum only!
+        ! call conserved_to_primitive(this,cgrid,t,cons_fluid,prims)
+        prims(:,:,:) = 0.0_dp ! Vacuum only!
 
-        call linear_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
-        ! call WENO5_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
+        ! call linear_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
+        call WENO5_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
 
-        ! call primitive_to_conserved(this,cgrid,t,prims_plus_x,cons_plus_x)
-        ! call primitive_to_conserved(this,cgrid,t,prims_minus_x,cons_minus_x)
-        ! call primitive_to_conserved(this,cgrid,t,prims_plus_y,cons_plus_y)
-        ! call primitive_to_conserved(this,cgrid,t,prims_minus_y,cons_minus_y)
+        call primitive_to_conserved(this,cgrid,t,prims_plus_x,cons_plus_x)
+        call primitive_to_conserved(this,cgrid,t,prims_minus_x,cons_minus_x)
+        call primitive_to_conserved(this,cgrid,t,prims_plus_y,cons_plus_y)
+        call primitive_to_conserved(this,cgrid,t,prims_minus_y,cons_minus_y)
 
 
 
         !#---------------------------------------
         !# Gauge Quantities
         !#---------------------------------------
-        R3 = 0.0_dp
+        R3 = 0.0_dp 
         ! alpha = 1.0_dp
         ! udot1 = 0.0_dp
         ! udot2 = 0.0_dp
@@ -1483,6 +1527,8 @@ module einstein_euler_mod
         H = 1.0_dp/3.0_dp*exp(-t)
         udot1(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e1(alpha) ! e1 function only applies to interior point!
         udot2(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e2(alpha)
+        alpha_e1(1:Nx,1:Ny) = e1(alpha) 
+        alpha_e2(1:Nx,1:Ny) = e2(alpha)
 
         ! Update Boundaries
         udot1(Nx+1:Nx+Ngz,:) = udot1(1:Ngz,:)
@@ -1496,6 +1542,17 @@ module einstein_euler_mod
         udot2(:,1-Ngz:0)     = udot2(:,Ny-Ngz+1:Ny)
 
 
+        alpha_e1(Nx+1:Nx+Ngz,:) = alpha_e1(1:Ngz,:)
+        alpha_e1(:,Ny+1:Ny+Ngz) = alpha_e1(:,1:Ngz)
+        alpha_e1(1-Ngz:0,:)     = alpha_e1(Nx-Ngz+1:Nx,:)
+        alpha_e1(:,1-Ngz:0)     = alpha_e1(:,Ny-Ngz+1:Ny)
+
+        alpha_e2(Nx+1:Nx+Ngz,:) = alpha_e2(1:Ngz,:)
+        alpha_e2(:,Ny+1:Ny+Ngz) = alpha_e2(:,1:Ngz)
+        alpha_e2(1-Ngz:0,:)     = alpha_e2(Nx-Ngz+1:Nx,:)
+        alpha_e2(:,1-Ngz:0)     = alpha_e2(:,Ny-Ngz+1:Ny)
+
+
         !#-------------------------------------------------------
         !# Reconstruct Gravitational Variables for Fluid Fluxes
         !#------------------------------------------------------
@@ -1506,9 +1563,9 @@ module einstein_euler_mod
         grav_flux_vars(:,:,4) = E21
         grav_flux_vars(:,:,5) = E22
 
-        call linear_reconstruct(5,cgrid,grav_flux_vars,grav_plus_x,grav_minus_x,grav_plus_y,grav_minus_y)
+        ! call linear_reconstruct(5,cgrid,grav_flux_vars,grav_plus_x,grav_minus_x,grav_plus_y,grav_minus_y)
 
-        ! call WENO5_reconstruct(5,cgrid,grav_flux_vars,grav_plus_x,grav_minus_x,grav_plus_y,grav_minus_y)
+        call WENO5_reconstruct(5,cgrid,grav_flux_vars,grav_plus_x,grav_minus_x,grav_plus_y,grav_minus_y)
 
 
         !----------------------------------------
@@ -1593,14 +1650,14 @@ module einstein_euler_mod
 
         !---------------- Gravitational Variables -----------------!
 
-        ! Sigma_Plus
+        ! ! Sigma_Plus
         dudt(1:Nx,1:Ny,8) = alpha(1:Nx,1:Ny)*( 1.0_dp/Sqrt3*e1(Ahat1) - 1.0_dp/TwoSqrt3*e2(Ahat2) - Sqrt3/2.0_dp*e2(Nhat) &
                             -1.0_dp/3.0_dp*e1(udot1) + 1.0_dp/6.0_dp*e2(udot2) &
                             + sources(1:Nx,1:Ny,8))
 
         ! Sigma_Minus
         dudt(1:Nx,1:Ny,9) = alpha(1:Nx,1:Ny)*( -e1(N_times) -0.5_dp*e2(Ahat2) + 0.5_dp*e2(Nhat) + 1.0_dp/TwoSqrt3*e2(udot2) &
-                            + sources(1:Nx,1:Ny,9))
+                            + sources(1:Nx,1:Ny,9))        
 
         ! Sigma_Times
         dudt(1:Nx,1:Ny,10) = alpha(1:Nx,1:Ny)*( -e1(N_plus) + sources(1:Nx,1:Ny,10))
@@ -1612,12 +1669,23 @@ module einstein_euler_mod
         dudt(1:Nx,1:Ny,12) = alpha(1:Nx,1:Ny)*(-0.5_dp*e1(Nhat) - 0.5_dp*e1(Ahat2) -0.5_dp*e2(Ahat1) + 0.5_dp*e2(N_times) &
                             + 1.0_dp/TwoSqrt3*e1(udot2) + 1.0_dp/TwoSqrt3*e2(udot1) + sources(1:Nx,1:Ny,12))
 
-        ! Ahat1
+
+        ! Ahat1 
         dudt(1:Nx,1:Ny,13) = alpha(1:Nx,1:Ny)*(1.0_dp/Sqrt3*e1(Sigma_plus) - 0.5_dp*e2(Sigma3) + 1.0_dp/TwoSqrt3*e2(R3) &
                             + sources(1:Nx,1:Ny,13))
 
         ! Ahat2
         dudt(1:Nx,1:Ny,14) = alpha(1:Nx,1:Ny)*(-0.5_dp*e1(Sigma3) - 1.0_dp/TwoSqrt3*e2(Sigma_plus) - 0.5_dp*e2(Sigma_minus) -1.0_dp/TwoSqrt3*e1(R3) + sources(1:Nx,1:Ny,14))
+
+
+        ! Ahat1 w/ Alternative Constraint Modification
+        ! delta_1 = -0.6_dp
+        ! delta_2 = delta_1
+        ! dudt(1:Nx,1:Ny,13) = alpha(1:Nx,1:Ny)*(-2.0_dp/Sqrt3*(delta_1 + 0.5_dp)*e1(Sigma_plus) + (delta_1 + 0.5_dp)*e2(Sigma3) + 1.0_dp/TwoSqrt3*e2(R3) &
+        !                     + sources(1:Nx,1:Ny,13))
+
+        ! ! Ahat2 w/ Alternative Constraint Modification
+        ! dudt(1:Nx,1:Ny,14) = alpha(1:Nx,1:Ny)*((delta_2 + 0.5_dp)*e1(Sigma3) + 1.0_dp/Sqrt3*(delta_2 + 0.5_dp)*e2(Sigma_plus) + (delta_2 + 0.5_dp)*e2(Sigma_minus) -1.0_dp/TwoSqrt3*e1(R3) + sources(1:Nx,1:Ny,14))
 
         ! Nhat
         dudt(1:Nx,1:Ny,15) = alpha(1:Nx,1:Ny)*(1.0_dp/TwoSqrt3*e1(R3) - 0.5_dp*e1(Sigma3) - Sqrt3/2.0_dp*e2(Sigma_plus) + 0.5_dp*e2(Sigma_minus) &
@@ -1651,16 +1719,16 @@ module einstein_euler_mod
 
 
         ! T^{00}
-        dudt(1:Nx,1:Ny,18) = -e1(alpha*T_01) - e2(alpha*T_02) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,18)
+        ! dudt(1:Nx,1:Ny,18) = -e1(alpha*T_01) - e2(alpha*T_02) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,18)
 
-        ! T^{01}
-        dudt(1:Nx,1:Ny,19) = -e1(alpha*T_11) - e2(alpha*T_12) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,19)
+        ! ! T^{01}
+        ! dudt(1:Nx,1:Ny,19) = -e1(alpha*T_11) - e2(alpha*T_12) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,19)
 
-        ! T^{02}
-        dudt(1:Nx,1:Ny,20) = -e1(alpha*T_12) - e2(alpha*T_22) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,20)
+        ! ! T^{02}
+        ! dudt(1:Nx,1:Ny,20) = -e1(alpha*T_12) - e2(alpha*T_22) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,20)
 
-        ! T^{03}
-        dudt(1:Nx,1:Ny,21) = -e1(alpha*T_13) - e2(alpha*T_23) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,21)
+        ! ! T^{03}
+        ! dudt(1:Nx,1:Ny,21) = -e1(alpha*T_13) - e2(alpha*T_23) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,21)
 
 
         ! T^{00}
@@ -1677,10 +1745,10 @@ module einstein_euler_mod
 
 
         ! --------- Vacuum Test ---------
-        ! dudt(1:Nx,1:Ny,18) = 0.0_dp
-        ! dudt(1:Nx,1:Ny,19) = 0.0_dp
-        ! dudt(1:Nx,1:Ny,20) = 0.0_dp
-        ! dudt(1:Nx,1:Ny,21) = 0.0_dp
+        dudt(1:Nx,1:Ny,18) = 0.0_dp
+        dudt(1:Nx,1:Ny,19) = 0.0_dp
+        dudt(1:Nx,1:Ny,20) = 0.0_dp
+        dudt(1:Nx,1:Ny,21) = 0.0_dp
 
         
 
