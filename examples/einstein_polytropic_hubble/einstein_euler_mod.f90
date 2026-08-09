@@ -561,18 +561,6 @@ module einstein_euler_mod
 
 
         ! Compute Iteration Coefficients
-        ! A_xx = E11**2 + E21**2
-        ! A_yy = E12**2 + E22**2
-        ! A_xy = 2.0_dp*(E11*E12 + E21*E22)
-        ! A_x = E11*FD_C2_fun(dx,Nx,Ngz,1,E11) + E12*FD_C2_fun(dx,Nx,Ngz,2,E11) + E21*FD_C2_fun(dx,Nx,Ngz,1,E21) + E22*FD_C2_fun(dx,Nx,Ngz,2,E21) &
-        !     - TwoSqrt3*E11*Ahat1 - TwoSqrt3*E21*Ahat2
-        ! A_y = E11*FD_C2_fun(dx,Nx,Ngz,1,E12) + E12*FD_C2_fun(dx,Nx,Ngz,2,E12) + E21*FD_C2_fun(dx,Nx,Ngz,1,E22) + E22*FD_C2_fun(dx,Nx,Ngz,2,E22) &
-        !     - TwoSqrt3*E12*Ahat1 - TwoSqrt3*E22*Ahat2
-        ! A = -(6.0_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(T_00 + T_11_down + T_22_down + T_33_down) + 3.0_dp)
-        ! f = -3.0_dp
-
-
-        ! Hamiltonian Constraint Modified Coefficients
         A_xx = E11**2 + E21**2
         A_yy = E12**2 + E22**2
         A_xy = 2.0_dp*(E11*E12 + E21*E22)
@@ -580,10 +568,22 @@ module einstein_euler_mod
             - TwoSqrt3*E11*Ahat1 - TwoSqrt3*E21*Ahat2
         A_y = E11*FD_C2_fun(dx,Nx,Ngz,1,E12) + E12*FD_C2_fun(dx,Nx,Ngz,2,E12) + E21*FD_C2_fun(dx,Nx,Ngz,1,E22) + E22*FD_C2_fun(dx,Nx,Ngz,2,E22) &
             - TwoSqrt3*E12*Ahat1 - TwoSqrt3*E22*Ahat2
-        A = -( -Sqrt3*(E11*FD_C2_fun(dx,Nx,Ngz,1,Ahat1) + E12*FD_C2_fun(dx,Nx,Ngz,2,Ahat1)) - Sqrt3*(E21*FD_C2_fun(dx,Nx,Ngz,1,Ahat2) + E22*FD_C2_fun(dx,Nx,Ngz,2,Ahat2)) &
-            + 7.5_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(Nhat**2 + N_times**2 + N_plus**2) &
-            + 4.5_dp*(Ahat1**2 + Ahat2**2) + (3.0_dp*T_00 + 1.5_dp*(T_11_down + T_22_down + T_33_down)) + 3.0_dp/2.0_dp)
+        A = -(6.0_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(T_00 + T_11_down + T_22_down + T_33_down) + 3.0_dp)
         f = -3.0_dp
+
+
+        ! Hamiltonian Constraint Modified Coefficients
+        ! A_xx = E11**2 + E21**2
+        ! A_yy = E12**2 + E22**2
+        ! A_xy = 2.0_dp*(E11*E12 + E21*E22)
+        ! A_x = E11*FD_C2_fun(dx,Nx,Ngz,1,E11) + E12*FD_C2_fun(dx,Nx,Ngz,2,E11) + E21*FD_C2_fun(dx,Nx,Ngz,1,E21) + E22*FD_C2_fun(dx,Nx,Ngz,2,E21) &
+        !     - TwoSqrt3*E11*Ahat1 - TwoSqrt3*E21*Ahat2
+        ! A_y = E11*FD_C2_fun(dx,Nx,Ngz,1,E12) + E12*FD_C2_fun(dx,Nx,Ngz,2,E12) + E21*FD_C2_fun(dx,Nx,Ngz,1,E22) + E22*FD_C2_fun(dx,Nx,Ngz,2,E22) &
+        !     - TwoSqrt3*E12*Ahat1 - TwoSqrt3*E22*Ahat2
+        ! A = -( -Sqrt3*(E11*FD_C2_fun(dx,Nx,Ngz,1,Ahat1) + E12*FD_C2_fun(dx,Nx,Ngz,2,Ahat1)) - Sqrt3*(E21*FD_C2_fun(dx,Nx,Ngz,1,Ahat2) + E22*FD_C2_fun(dx,Nx,Ngz,2,Ahat2)) &
+        !     + 7.5_dp*(Sigma_plus**2 + Sigma_minus**2 + Sigma_times**2 + Sigma2**2 + Sigma3**2) + 1.5_dp*(Nhat**2 + N_times**2 + N_plus**2) &
+        !     + 4.5_dp*(Ahat1**2 + Ahat2**2) + (3.0_dp*T_00 + 1.5_dp*(T_11_down + T_22_down + T_33_down)) + 3.0_dp/2.0_dp)
+        ! f = -3.0_dp
 
         ! A_xx = 1.0_dp
         ! A_yy = 1.0_dp
@@ -1134,8 +1134,8 @@ module einstein_euler_mod
         !#---------------------------------------
         !# Gauge Quantities for CMC Slicing
         !#---------------------------------------
-        ! R3 = 0.0_dp 
-        R3 = -sqrt(3.0_dp)*Sigma3
+        R3 = 0.0_dp 
+        ! R3 = -sqrt(3.0_dp)*Sigma3
         ! alpha = 1.0_dp
         ! udot1 = 0.0_dp
         ! udot2 = 0.0_dp
@@ -1237,7 +1237,7 @@ module einstein_euler_mod
 
         !---------------- Gravitational Variables -----------------!
 
-        sources(:,:,8) = (q + 1.0_dp)*Sigma_plus - 3.0_dp*Sigma_plus - 1.0_dp/3.0_dp*(udot1**2 + Sqrt3*Ahat1*udot1) + 1.0_dp/6.0_dp*(udot2**2 - Sqrt3*Ahat2*udot2) &
+        sources(:,:,8) = (q + 1.0_dp)*Sigma_plus - 3.0_dp*Sigma_plus - 1.0_dp/3.0_dp*(udot1**2 + Sqrt3*Ahat1*udot1) + 1.0_dp/6.0_dp*(udot2**2 + Sqrt3*Ahat2*udot2) &
                         -Sqrt3/2.0_dp*Nhat*(udot2 - TwoSqrt3*Ahat2) + (Sqrt3*Sigma3*R3 + 3.0_dp*Sigma2**2) &
                         - (2.0_dp*N_times**2 + 2.0_dp*N_plus**2 - Nhat**2) - 3.0_dp/2.0_dp*T_11_down + 1.0_dp/2.0_dp*(T_11_down + T_22_down + T_33_down)
 
@@ -1250,7 +1250,7 @@ module einstein_euler_mod
                         + 0.5_dp*Nhat*(udot2 - TwoSqrt3*Ahat2) + (Sigma3*R3 - TwoSqrt3*Sigma_times**2 - Sqrt3*Sigma2**2) & 
                         +  Sqrt3*(Nhat**2 + 2.0_dp*N_plus**2) + Sqrt3/(2.0_dp)*(T_22_down - T_33_down)
 
-         ! Sigma_minus with udot terms simplified
+        ! Sigma_minus with udot terms simplified
         ! sources(:,:,9) = (q + 1.0_dp)*Sigma_minus - 3.0_dp*Sigma_minus + 1.0_dp/(TwoSqrt3)*(Sqrt3*Ahat2*udot2) - N_times*(udot1 - TwoSqrt3*Ahat1) &
         !                 + 0.5_dp*Nhat*(udot2 - TwoSqrt3*Ahat2) + (Sigma3*R3 - TwoSqrt3*Sigma_times**2 - Sqrt3*Sigma2**2) & 
         !                 +  Sqrt3*(Nhat**2 + 2.0_dp*N_plus**2) + Sqrt3/(2.0_dp)*(T_22_down - T_33_down)
@@ -1547,8 +1547,8 @@ module einstein_euler_mod
         !#---------------------------------------
         !# Gauge Quantities
         !#---------------------------------------
-        ! R3 = 0.0_dp 
-        R3 = -sqrt(3.0_dp)*Sigma3
+        R3 = 0.0_dp 
+        ! R3 = -sqrt(3.0_dp)*Sigma3
         ! alpha = 1.0_dp
         ! udot1 = 0.0_dp
         ! udot2 = 0.0_dp
@@ -1686,21 +1686,21 @@ module einstein_euler_mod
         !---------------- Gravitational Variables -----------------!
 
         ! ! Sigma_Plus
-        ! dudt(1:Nx,1:Ny,8) = alpha(1:Nx,1:Ny)*( 1.0_dp/Sqrt3*e1(Ahat1) - 1.0_dp/TwoSqrt3*e2(Ahat2)- Sqrt3/2.0_dp*e2(Nhat)&
-        !                     -1.0_dp/3.0_dp*e1(udot1)+ 1.0_dp/6.0_dp*e2(udot2) &
-        !                     + sources(1:Nx,1:Ny,8))
+        dudt(1:Nx,1:Ny,8) = alpha(1:Nx,1:Ny)*( 1.0_dp/Sqrt3*e1(Ahat1) - 1.0_dp/TwoSqrt3*e2(Ahat2)- Sqrt3/2.0_dp*e2(Nhat)&
+                            -1.0_dp/3.0_dp*e1(udot1)+ 1.0_dp/6.0_dp*e2(udot2) &
+                            + sources(1:Nx,1:Ny,8))
 
         ! Sigma_Plus with udot terms simplified
-        dudt(1:Nx,1:Ny,8) = alpha(1:Nx,1:Ny)*( 1.0_dp/Sqrt3*e1(Ahat1) - 1.0_dp/TwoSqrt3*e2(Ahat2) - Sqrt3/2.0_dp*e2(Nhat) &
-                            + sources(1:Nx,1:Ny,8)) -1.0_dp/3.0_dp*e1(alpha_e1) + 1.0_dp/6.0_dp*e2(alpha_e2) 
+        ! dudt(1:Nx,1:Ny,8) = alpha(1:Nx,1:Ny)*( 1.0_dp/Sqrt3*e1(Ahat1) - 1.0_dp/TwoSqrt3*e2(Ahat2) - Sqrt3/2.0_dp*e2(Nhat) &
+        !                     + sources(1:Nx,1:Ny,8)) -1.0_dp/3.0_dp*e1(alpha_e1) + 1.0_dp/6.0_dp*e2(alpha_e2) 
 
         ! Sigma_Minus
-        ! dudt(1:Nx,1:Ny,9) = alpha(1:Nx,1:Ny)*( -e1(N_times) -0.5_dp*e2(Ahat2)+ 0.5_dp*e2(Nhat)+ 1.0_dp/TwoSqrt3*e2(udot2) &
-        !                     + sources(1:Nx,1:Ny,9))     
+        dudt(1:Nx,1:Ny,9) = alpha(1:Nx,1:Ny)*( -e1(N_times) -0.5_dp*e2(Ahat2)+ 0.5_dp*e2(Nhat)+ 1.0_dp/TwoSqrt3*e2(udot2) &
+                            + sources(1:Nx,1:Ny,9))     
                             
         ! Sigma_Minus with udot terms simplified
-        dudt(1:Nx,1:Ny,9) = alpha(1:Nx,1:Ny)*( -e1(N_times) -0.5_dp*e2(Ahat2) + 0.5_dp*e2(Nhat)  &
-                            + sources(1:Nx,1:Ny,9))   + 1.0_dp/TwoSqrt3*e2(alpha_e2)
+        ! dudt(1:Nx,1:Ny,9) = alpha(1:Nx,1:Ny)*( -e1(N_times) -0.5_dp*e2(Ahat2) + 0.5_dp*e2(Nhat)  &
+        !                     + sources(1:Nx,1:Ny,9))   + 1.0_dp/TwoSqrt3*e2(alpha_e2)
 
         ! Sigma_Times
         dudt(1:Nx,1:Ny,10) = alpha(1:Nx,1:Ny)*( -e1(N_plus) + sources(1:Nx,1:Ny,10))
@@ -1709,12 +1709,12 @@ module einstein_euler_mod
         dudt(1:Nx,1:Ny,11) = alpha(1:Nx,1:Ny)*( e2(N_plus) + sources(1:Nx,1:Ny,11))
 
         ! Sigma3
-        ! dudt(1:Nx,1:Ny,12) = alpha(1:Nx,1:Ny)*(-0.5_dp*e1(Nhat) - 0.5_dp*e1(Ahat2) -0.5_dp*e2(Ahat1)+ 0.5_dp*e2(N_times)&
-        !                     + 1.0_dp/TwoSqrt3*e1(udot2)+ 1.0_dp/TwoSqrt3*e2(udot1) + sources(1:Nx,1:Ny,12))
+        dudt(1:Nx,1:Ny,12) = alpha(1:Nx,1:Ny)*(-0.5_dp*e1(Nhat) - 0.5_dp*e1(Ahat2) -0.5_dp*e2(Ahat1)+ 0.5_dp*e2(N_times)&
+                            + 1.0_dp/TwoSqrt3*e1(udot2)+ 1.0_dp/TwoSqrt3*e2(udot1) + sources(1:Nx,1:Ny,12))
 
         ! Sigma3 with udot terms simplified
-        dudt(1:Nx,1:Ny,12) = alpha(1:Nx,1:Ny)*(-0.5_dp*e1(Nhat) - 0.5_dp*e1(Ahat2) -0.5_dp*e2(Ahat1) + 0.5_dp*e2(N_times) &
-                             + sources(1:Nx,1:Ny,12)) + 1.0_dp/TwoSqrt3*e1(alpha_e2) + 1.0_dp/TwoSqrt3*e2(alpha_e1)
+        ! dudt(1:Nx,1:Ny,12) = alpha(1:Nx,1:Ny)*(-0.5_dp*e1(Nhat) - 0.5_dp*e1(Ahat2) -0.5_dp*e2(Ahat1) + 0.5_dp*e2(N_times) &
+        !                      + sources(1:Nx,1:Ny,12)) + 1.0_dp/TwoSqrt3*e1(alpha_e2) + 1.0_dp/TwoSqrt3*e2(alpha_e1)
 
 
         ! Ahat1 

@@ -1,13 +1,13 @@
 &Grid_Params
-Nx = 64
-Ny = 64
+Nx = 256
+Ny = 256
 Ngz = 3
 /
 
 &Sim_Params
 t0 = 0.000000000000000e+00
 tend = -1.000000000000000e+01
-filename = 'N64_Test.hdf5'
+filename = 'N256_Test.hdf5'
 /
 &Aux_Params
 aux1 = 2.000000000000000e-01

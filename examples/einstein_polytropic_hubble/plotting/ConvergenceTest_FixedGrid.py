@@ -434,7 +434,7 @@ for k in range(len(file_names)):
     C_M1, C_M2, C_M3, C_H, C1_112, C1_122,\
           C1_132, C1_133, C1_233, C4, C_H_T1, \
     C_H_T2, C_H_T3, C_H_T4, C_H_T5, C_H_T6 = constraint_eval(soln,lmbda,K,dx,t)
-    l2norm = computel2norm(C_M3,dx)
+    l2norm = computel2norm(C_H,dx)
     # l2norm = compute_integral_abs(C4,dx)
 
     # plt.plot(t,np.max(np.abs(C_H),axis=(1,2)),label = 'max|C_H|')

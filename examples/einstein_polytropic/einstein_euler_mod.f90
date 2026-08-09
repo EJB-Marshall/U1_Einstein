@@ -1043,7 +1043,7 @@ module einstein_euler_mod
 
         !---------------- Gravitational Variables -----------------!
 
-        sources(:,:,8) = -3.0_dp*H*sigma_plus - 1.0_dp/3.0_dp*(udot1**2 + Sqrt3*ahat1*udot1) + 1.0_dp/6.0_dp*(udot2**2 - Sqrt3*ahat2*udot2) &
+        sources(:,:,8) = -3.0_dp*H*sigma_plus - 1.0_dp/3.0_dp*(udot1**2 + Sqrt3*ahat1*udot1) + 1.0_dp/6.0_dp*(udot2**2 + Sqrt3*ahat2*udot2) &
                         -Sqrt3/2.0_dp*nhat*(udot2 - TwoSqrt3*ahat2) + (Sqrt3*sigma3*Omega3 + 3.0_dp*sigma2**2) &
                         - (2.0_dp*n_times**2 + 2.0_dp*n_plus**2 - nhat**2) - 0.5_dp*T_11_down + 1.0_dp/6.0_dp*(T_11_down + T_22_down + T_33_down)
 
