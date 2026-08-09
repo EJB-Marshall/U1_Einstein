@@ -125,9 +125,9 @@ module multigrid_mod
                                 f(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         integer, intent(in) :: iter
         real(dp), intent(inout) :: u(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), res(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
-        real(dp) :: denom(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), omega
+        real(dp) :: denom(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), omega, FD_xy_4
         integer :: i, j, it
-        omega = 1.3_dp ! Gauss-Seidel
+        omega = 1.3_dp ! SOR Parameter
 
 
 
@@ -140,20 +140,36 @@ module multigrid_mod
         u(1-Ngz:0,:) = u(Nx-Ngz+1:Nx,:)
         u(:,1-Ngz:0) = u(:,Ny-Ngz+1:Ny)
 
+        ! 2nd Order FD
         denom = -2.0_dp/(dx**2)*A_xx + -2.0_dp/(dy**2)*A_yy + A
 
-        ! Gauss-Seidel/SOR using 2nd Order Finite Difference Stencils
+        ! 4th Order FD
+        ! denom = -30.0_dp/(12.0_dp*dx**2)*A_xx + -30.0_dp/(12.0_dp*dy**2)*A_yy + A
+
+        ! Gauss-Seidel/SOR using Finite Difference Stencils
         do it = 1, iter
             do j = 1,Ny
                 do i = 1,Nx
 
+                    ! 2nd Order Finite Differences
                     u(i,j) = (1.0_dp - omega)*u(i,j) + omega*(-A_xx(i,j)/(dx**2)*(u(i-1,j) + u(i+1,j)) &
                                     - A_yy(i,j)/(dy**2)*(u(i,j-1) + u(i,j+1)) &
-                                    - A_xy(i,j)/(4.0_dp*dx**2)*(u(i-1,j-1) - u(i+1,j-1) - u(i-1,j+1) + u(i+1,j+1)) &
+                                    - A_xy(i,j)/(4.0_dp*dx*dy)*(u(i-1,j-1) - u(i+1,j-1) - u(i-1,j+1) + u(i+1,j+1)) &
                                     - A_x(i,j)/(2.0_dp*dx)*(-u(i-1,j) + u(i+1,j)) &
                                     - A_y(i,j)/(2.0_dp*dy)*(-u(i,j-1) + u(i,j+1)) &
                                     + f(i,j))/denom(i,j)
 
+                    ! 4th Order Finite Differences
+                    ! FD_xy_4 = u(-2+i,-2+j) - 8*u(-2+i,-1+j) + 8.0_dp*u(-2+i,1+j) - u(-2+i,2+j) - 8.0_dp*u(-1+i,-2+j) + 64.0_dp*u(-1+i,-1+j) &
+                    !         - 64.0_dp*u(-1+i,1+j) + 8.0_dp*u(-1+i,2+j) + 8.0_dp*u(1+i,-2+j) - 64.0_dp*u(1+i,-1+j) + 64.0_dp*u(1+i,1+j) - 8.0_dp*u(1+i,2+j) &
+                    !         - u(2+i,-2+j) + 8.0_dp*u(2+i,-1+j) - 8.0_dp*u(2+i,1+j) + u(2+i,2+j)
+
+                    ! u(i,j) = (1.0_dp - omega)*u(i,j) + omega*(-A_xx(i,j)/(12.0_dp*dx**2)*(-u(i-2,j) + 16.0_dp*u(i-1,j) + 16.0_dp*u(i+1,j) - u(i+2,j)) &
+                    !         - A_yy(i,j)/(12.0_dp*dy**2)*(-u(i,j-2) + 16.0_dp*u(i,j-1) + 16.0_dp*u(i,j+1) - u(i,j+2)) &
+                    !         - A_xy(i,j)/(144.0_dp*dx*dy)*(FD_xy_4) &
+                    !         - A_x(i,j)/(12.0_dp*dx)*(u(i-2,j) -8.0_dp*u(i-1,j) + 8.0_dp*u(i+1,j) - u(i+2,j)) &
+                    !         - A_y(i,j)/(12.0_dp*dy)*(u(i,j-2) -8.0_dp*u(i,j-1) + 8.0_dp*u(i,j+1) - u(i,j+2)) &
+                    !         + f(i,j))/denom(i,j)
 
                 end do
             end do
@@ -169,9 +185,11 @@ module multigrid_mod
         end do
 
         ! Compute residual 
+        res = 0.0_dp
         do j = 1,Ny
             do i = 1,Nx
 
+                ! 2nd Order Finite Differences
                 res(i,j) = A_xx(i,j)/(dx**2)*(u(i-1,j) - 2.0_dp*u(i,j) + u(i+1,j)) &
                         + A_yy(i,j)/(dy**2)*(u(i,j-1)  - 2.0_dp*u(i,j) + u(i,j+1)) &
                         + A_xy(i,j)/(4.0_dp*dx**2)*(u(i-1,j-1) - u(i+1,j-1) - u(i-1,j+1) + u(i+1,j+1)) &
@@ -179,6 +197,20 @@ module multigrid_mod
                         + A_y(i,j)/(2.0_dp*dy)*(-u(i,j-1) + u(i,j+1)) &
                         + A(i,j)*u(i,j) &
                         - f(i,j)
+
+                ! 4th Order Finite Differences
+                ! FD_xy_4 = u(-2+i,-2+j) - 8*u(-2+i,-1+j) + 8.0_dp*u(-2+i,1+j) - u(-2+i,2+j) - 8.0_dp*u(-1+i,-2+j) + 64.0_dp*u(-1+i,-1+j) &
+                !             - 64.0_dp*u(-1+i,1+j) + 8.0_dp*u(-1+i,2+j) + 8.0_dp*u(1+i,-2+j) - 64.0_dp*u(1+i,-1+j) + 64.0_dp*u(1+i,1+j) - 8.0_dp*u(1+i,2+j) &
+                !             - u(2+i,-2+j) + 8.0_dp*u(2+i,-1+j) - 8.0_dp*u(2+i,1+j) + u(2+i,2+j)
+
+                
+                ! res(i,j) = A_xx(i,j)/(12.0_dp*dx**2)*(-u(i-2,j) + 16.0_dp*u(i-1,j) - 30.0_dp*u(i,j) + 16.0_dp*u(i+1,j) - u(i+2,j)) &
+                ! + A_yy(i,j)/(12.0_dp*dy**2)*(-u(i,j-2) + 16.0_dp*u(i,j-1) - 30.0_dp*u(i,j) + 16.0_dp*u(i,j+1) - u(i,j+2)) &
+                ! + A_xy(i,j)/(144.0_dp*dx*dy)*(FD_xy_4) &
+                ! + A_x(i,j)/(12.0_dp*dx)*(u(i-2,j) -8.0_dp*u(i-1,j) + 8.0_dp*u(i+1,j) - u(i+2,j)) &
+                ! + A_y(i,j)/(12.0_dp*dy)*(u(i,j-2) -8.0_dp*u(i,j-1) + 8.0_dp*u(i,j+1) - u(i,j+2)) &
+                ! + A(i,j)*u(i,j) &
+                ! - f(i,j)
 
 
             end do
@@ -293,7 +325,7 @@ module multigrid_mod
         ! Following the suggsestions in Leveque's book and Pretorius' thesis, we will just use relaxation methods with a higher iteration count to get a good approximation
         ! if (level == level_max) then
 
-        !     call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,1000,u,res) ! 100 iterations for coarsest problem
+        !     call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,100,u,res) ! 100 iterations for coarsest problem
         !     return
         ! end if 
 
@@ -308,7 +340,7 @@ module multigrid_mod
 
 
         ! ! Solve the coarse grid problem(s) recursively
-        ! call full_multigrid(Nx/2,Ny/2,dx/2.0_dp,dy/2.0_dp,level_max,A_xx_coarse,A_yy_coarse,A_xy_coarse,A_x_coarse,A_y_coarse,A_coarse,f_coarse,level+1,u_coarse,res_coarse)
+        ! call full_multigrid(Nx/2,Ny/2,dx*2.0_dp,dy*2.0_dp,level_max,A_xx_coarse,A_yy_coarse,A_xy_coarse,A_x_coarse,A_y_coarse,A_coarse,f_coarse,level+1,u_coarse,res_coarse)
 
         
         ! ! Interpolate u_coarse onto finer child grid as initial guess for solver

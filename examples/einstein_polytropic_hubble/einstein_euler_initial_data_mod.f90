@@ -18,7 +18,7 @@ module einstein_euler_initial_data_mod
         real(dp), allocatable :: e11(:,:), e12(:,:), e13(:,:), e21(:,:), e22(:,:), e23(:,:), e33(:,:)
         real(dp), allocatable :: sigma_plus(:,:), sigma_minus(:,:), sigma_times(:,:), sigma2(:,:), sigma3(:,:)
         real(dp), allocatable :: ahat1(:,:), ahat2(:,:), H(:,:), nhat(:,:), n_plus(:,:), n_times(:,:)
-        real(dp), allocatable :: nu1(:,:), nu2(:,:), nu3(:,:), Z_plus(:,:), Z_minus(:,:), Z_2(:,:), rho(:,:)
+        real(dp), allocatable :: nu1(:,:), nu2(:,:), nu3(:,:), Z_plus(:,:), Z_minus(:,:), Z_2(:,:), Z_3(:,:), rho(:,:)
         real(dp), allocatable :: T_00(:,:), T_01(:,:), T_02(:,:), T_03(:,:), pressure(:,:), Gamma2(:,:), nu_norm(:,:) ! Stress-energy tensor with both indices up!
         real(dp), allocatable :: alpha(:,:), udot1(:,:), udot2(:,:)
         real(dp) :: dx,dy, K, n, a1, a2, a3, a4, a5, b1, b2, b3, a, eps, tol, omega
@@ -34,7 +34,7 @@ module einstein_euler_initial_data_mod
         ! Allocate shape of initial data
         allocate(e11, e12, e13, e21, e22, e23, e33,&
                 sigma_plus, sigma_minus, sigma_times, sigma2, sigma3, &
-                ahat1, ahat2, H, nhat, n_plus, n_times, Z_minus, Z_plus, Z_2, &
+                ahat1, ahat2, H, nhat, n_plus, n_times, Z_minus, Z_plus, Z_2, Z_3, &
                 rho, nu1, nu2, nu3, T_00, T_01, T_02, T_03, alpha, udot1, udot2, pressure, nu_norm, Gamma2,  mold=psi)
 
         !-----------------------------------------------
@@ -44,7 +44,7 @@ module einstein_euler_initial_data_mod
         
         ! Perturbation Parameters
         a = 1.0_dp
-        eps = 0.1_dp
+        eps = 1e-2_dp
         ! eps = aux3 ! Used for parameter search runs
         print *, "eps = ", eps
         a1 = a
@@ -61,40 +61,18 @@ module einstein_euler_initial_data_mod
 
         !------------------- Initial Data for Spatially Homogeneous Perturbations -----------------------
         ! H = a1
-        ! H = 1.0_dp/3.0_dp*exp(-t0) ! CMC Slicing 3*H = exp(-t)
-        ! ! rho = 3.0_dp*a1**2 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
-        ! rho = 3.0_dp*H**2 + eps*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
-        ! T_00 = rho
-        ! Z_plus = b1
-        ! Z_minus = b2 + b2*sin(patches%cgrid%coordinates_x)
-        ! Z_2 = b3 + b3*sin(patches%cgrid%coordinates_y)
-        ! ! Z_plus = 0.0_dp
-        ! ! Z_minus = 0.0_dp
-        ! ! Z_2 = 0.0_dp
-        ! sigma_plus = 0.0_dp
-        ! sigma_minus = 0.0_dp
-        ! sigma_times = 0.0_dp
-        ! sigma2 = 0.0_dp
-        ! sigma3 = 0.0_dp
-        ! nhat = 0.0_dp
-        ! n_plus = 0.0_dp
-        ! n_times = 0.0_dp
-        ! nu1 = 0.0_dp
-        ! nu2 = 0.0_dp
-        ! nu3 = 0.0_dp
-        ! T_01 = 0.0_dp
-        ! T_02 = 0.0_dp
-        ! T_03 = 0.0_dp
-
-
-        !----------- Vacuum Test Initial Data -------------
         H = 1.0_dp/3.0_dp*exp(-t0) ! CMC Slicing 3*H = exp(-t)
-        rho = 0.0_dp
-        T_00 = 0.0_dp
-        Z_plus = 1.0_dp
-        Z_minus = 1.0_dp + b2*sin(patches%cgrid%coordinates_x)
-        Z_2 = 1.0_dp + b3*sin(patches%cgrid%coordinates_y)
-        ! Z_2 = 0.0_dp ! Polarised U(1) Symmetry
+        ! H = 1.0_dp/(3.0_dp*t0) ! CMC Slicing 3*H = 1/t
+        ! rho = 3.0_dp*a1**2 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
+        rho = 3.0_dp*H**2 + eps*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
+        T_00 = rho
+        Z_plus = b1
+        Z_minus = b2 + b2*sin(patches%cgrid%coordinates_x)
+        Z_2 = b3 + b3*sin(patches%cgrid%coordinates_y)
+        ! Z_plus = 0.0_dp
+        ! Z_minus = 0.0_dp
+        ! Z_2 = 0.0_dp
+        Z_3 = 0.0_dp
         sigma_plus = 0.0_dp
         sigma_minus = 0.0_dp
         sigma_times = 0.0_dp
@@ -106,25 +84,74 @@ module einstein_euler_initial_data_mod
         nu1 = 0.0_dp
         nu2 = 0.0_dp
         nu3 = 0.0_dp
+        T_01 = 0.0_dp
+        T_02 = 0.0_dp
+        T_03 = 0.0_dp
+
+
+        !----------- Vacuum Test Initial Data -------------
+        ! H = 1.0_dp/3.0_dp*exp(-t0) ! CMC Slicing 3*H = exp(-t)
+        ! ! H = 1.0_dp/(3.0_dp*t0) ! CMC Slicing 3*H = 1/t
+        ! rho = 0.0_dp
+        ! T_00 = 0.0_dp
+        ! Z_plus = 1.0_dp
+        ! Z_minus = 1.0_dp + b2*sin(patches%cgrid%coordinates_x)
+        ! Z_2 = 1.0_dp + b3*sin(patches%cgrid%coordinates_y)
+        ! ! Z_2 = 0.0_dp ! Polarised U(1) Symmetry
+        ! Z_3 = 0.0_dp
+        ! sigma_plus = 0.0_dp
+        ! sigma_minus = 0.0_dp
+        ! sigma_times = 0.0_dp
+        ! sigma2 = 0.0_dp
+        ! sigma3 = 0.0_dp
+        ! nhat = 0.0_dp
+        ! n_plus = 0.0_dp
+        ! n_times = 0.0_dp
+        ! nu1 = 0.0_dp
+        ! nu2 = 0.0_dp
+        ! nu3 = 0.0_dp
+
+
+         !----------- Garfinkle-Pretorius Initial Data -------------
+        ! H = 1.0_dp/3.0_dp*exp(-t0) ! CMC Slicing 3*H = exp(-t)
+        ! ! H = 1.0_dp/(3.0_dp*t0) ! CMC Slicing 3*H = 1/t
+        ! rho = 0.0_dp
+        ! T_00 = 0.0_dp
+        ! Z_plus = -0.5_dp*(-0.15_dp + 0.01_dp*cos(patches%cgrid%coordinates_y + 0.25_dp))
+        ! Z_minus = 2.0_dp*sqrt(3.0_dp)*(0.08_dp + 0.05_dp*cos(patches%cgrid%coordinates_x + 0.15_dp))
+        ! Z_2 = sqrt(3.0_dp)*0.03_dp
+        ! Z_3 = sqrt(3.0_dp)*0.05_dp
+        ! ! Z_2 = 0.0_dp ! Polarised U(1) Symmetry
+        ! sigma_plus = 0.0_dp
+        ! sigma_minus = 0.0_dp
+        ! sigma_times = 0.0_dp
+        ! sigma2 = 0.0_dp
+        ! sigma3 = 0.0_dp
+        ! nhat = 0.0_dp
+        ! n_plus = 0.0_dp
+        ! n_times = 0.0_dp
+        ! nu1 = 0.0_dp
+        ! nu2 = 0.0_dp
+        ! nu3 = 0.0_dp
 
 
         ! ! Initial guess for psi:
         psi = 1.0_dp
         psi0 = 1.0_dp
-        tol = 1e-14_dp
+        tol = 1e-10_dp
         iter_max = 10000
         iter = 0
         inner_iter = 0
         omega = 1.8_dp ! Parameter for successive-over-relaxation
 
         ! Source Terms
-        S1 = -(0.25_dp*(T_00) - 3.0_dp/4.0_dp*H**2) 
-        S2 = -(3.0_dp/4.0_dp*(Z_plus**2 + Z_minus**2 + Z_2**2))
+        ! S1 = -(0.25_dp*(T_00) - 3.0_dp/4.0_dp*H**2) 
+        ! S2 = -(3.0_dp/4.0_dp*(Z_plus**2 + Z_minus**2 + Z_2**2 + Z_3**2))
 
         ! Source Term with Conformally Re-scaled T_00 = psi^(-6)\tilde{T}_{00}
-        ! S1_1 = 3.0_dp/4.0_dp*H**2
-        ! S1_2 = -0.25_dp*(T_00)
-        ! S2 = -3.0_dp/4.0_dp*(Z_plus**2 + Z_minus**2 + Z_2**2)
+        S1_1 = 3.0_dp/4.0_dp*H**2
+        S1_2 = -0.25_dp*(T_00)
+        S2 = -3.0_dp/4.0_dp*(Z_plus**2 + Z_minus**2 + Z_2**2 + Z_3**2)
 
         !--------------------------------------------------------
         ! SOR CODE CURRENTLY ASSUMES SQUARE GRID (i.e. dx=dy)!
@@ -133,9 +160,9 @@ module einstein_euler_initial_data_mod
         do while (iter < iter_max)
             iter = iter + 1
             psi0 = psi
-            f = psi0**(5)*S1 + psi0**(-7)*S2 ! Source Term without rescaled T_00
+            ! f = psi0**(5)*S1 + psi0**(-7)*S2 ! Source Term without rescaled T_00
 
-            ! f = psi0**(5)*S1_1 + psi0**(-1)*S1_2 + psi0**(-7)*S2 ! Source Term *with* conformally rescaled T_00
+            f = psi0**(5)*S1_1 + psi0**(-1)*S1_2 + psi0**(-7)*S2 ! Source Term *with* conformally rescaled T_00
 
             
 
@@ -173,9 +200,9 @@ module einstein_euler_initial_data_mod
 
 
                         !----------- 4th Order FD SOR Update -----------------
-                        denom = -5.0_dp - dx**2*5*psi0(i_in,j_in)**(4)*S1(i_in,j_in) + dx**2*7.0_dp*psi0(i_in,j_in)**(-8)*S2(i_in,j_in) ! Linearised w/ non-rescaled T00
+                        ! denom = -5.0_dp - dx**2*5*psi0(i_in,j_in)**(4)*S1(i_in,j_in) + dx**2*7.0_dp*psi0(i_in,j_in)**(-8)*S2(i_in,j_in) ! Linearised w/ non-rescaled T00
 
-                        ! denom = -5.0_dp - dx**(2)*5*psi0(i_in,j_in)**(4)*S1_1(i_in,j_in) + dx**(2)*psi0(i_in,j_in)**(-2)*S1_2(i_in,j_in) + dx**(2)*7.0_dp*psi0(i_in,j_in)**(-8)*S2(i_in,j_in) ! Linearised w/ Rescaled T00
+                        denom = -5.0_dp - dx**(2)*5*psi0(i_in,j_in)**(4)*S1_1(i_in,j_in) + dx**(2)*psi0(i_in,j_in)**(-2)*S1_2(i_in,j_in) + dx**(2)*7.0_dp*psi0(i_in,j_in)**(-8)*S2(i_in,j_in) ! Linearised w/ Rescaled T00
 
                         dpsi(i_in,j_in) = (1.0_dp - omega)*dpsi(i_in,j_in) + omega*( res(i_in,j_in)*dx**2 - (1.0_dp/12.0_dp)*(-dpsi(i_in-2,j_in) &
                                         + 16.0_dp*dpsi(i_in-1,j_in) + 16.0_dp*dpsi(i_in+1,j_in) -dpsi(i_in+2,j_in)  -dpsi(i_in,j_in-2) + 16.0_dp*dpsi(i_in,j_in-1) &
@@ -201,9 +228,9 @@ module einstein_euler_initial_data_mod
                         lap_dpsi = (-dpsi(i_in-2,j_in) + 16.0_dp*dpsi(i_in-1,j_in) - 30.0_dp*dpsi(i_in,j_in) + 16.0_dp*dpsi(i_in+1,j_in) -dpsi(i_in+2,j_in))/(12.0_dp*dx**2) &
                             + (-dpsi(i_in,j_in-2) + 16.0_dp*dpsi(i_in,j_in-1) - 30.0_dp*dpsi(i_in,j_in) + 16.0_dp*dpsi(i_in,j_in+1) -dpsi(i_in,j_in+2))/(12.0_dp*dy**2)
 
-                        Jdpsi = lap_dpsi - 5.0_dp*S1(i_in,j_in)*psi0(i_in,j_in)**4*dpsi(i_in,j_in) + 7.0_dp*S2(i_in,j_in)*psi0(i_in,j_in)**(-8)*dpsi(i_in,j_in) ! T_00 *NOT* rescaled
+                        ! Jdpsi = lap_dpsi - 5.0_dp*S1(i_in,j_in)*psi0(i_in,j_in)**4*dpsi(i_in,j_in) + 7.0_dp*S2(i_in,j_in)*psi0(i_in,j_in)**(-8)*dpsi(i_in,j_in) ! T_00 *NOT* rescaled
 
-                        ! Jdpsi = lap_dpsi - 5.0_dp*S1_1(i_in,j_in)*psi0(i_in,j_in)**4*dpsi(i_in,j_in) + psi0(i_in,j_in)**(-2)*S1_2(i_in,j_in)*dpsi(i_in,j_in)  + 7.0_dp*S2(i_in,j_in)*psi0(i_in,j_in)**(-8)*dpsi(i_in,j_in) ! T00  *conformally rescaled*!
+                        Jdpsi = lap_dpsi - 5.0_dp*S1_1(i_in,j_in)*psi0(i_in,j_in)**4*dpsi(i_in,j_in) + psi0(i_in,j_in)**(-2)*S1_2(i_in,j_in)*dpsi(i_in,j_in)  + 7.0_dp*S2(i_in,j_in)*psi0(i_in,j_in)**(-8)*dpsi(i_in,j_in) ! T00  *conformally rescaled*!
 
                         inner_res(i_in,j_in) = Jdpsi - res(i_in,j_in)
 
@@ -230,10 +257,16 @@ module einstein_euler_initial_data_mod
             ! Check if max iterations reached
             if (maxval(abs(res)) < tol) then
                 print *, "Initial Data converged in ", iter, " iterations"
+                print *, "Final Hamiltonian residual was ", maxval(abs(res))
                 exit
             end if
 
         end do
+
+        if (iter == iter_max) then
+            print *, "WARNING: Max iterations reached without convergence"
+            print *, "Final residual was ", maxval(abs(res))
+        end if
 
         ! Compute frame coefficient and ahat
         e11 = psi**(-2)
@@ -245,6 +278,7 @@ module einstein_euler_initial_data_mod
         sigma_plus = psi**(-6)*Z_plus
         sigma_minus = psi**(-6)*Z_minus
         sigma2 = psi**(-6)*Z_2
+        sigma3 = psi**(-6)*Z_3
 
         print *, maxval(abs(-2.0_dp*e11*FD_C4_fun(dx,Nx,Ngz,1,sigma_plus) + sqrt(3.0_dp)*e22*FD_C4_fun(dx,Nx,Ngz,2,sigma3) - 2.0_dp*e11*FD_C4_fun(dx,Nx,Ngz,1,H) &
                 + 6.0_dp*sqrt(3.0_dp)*sigma_plus*ahat1 - 9.0_dp*sigma3*ahat2 &
@@ -354,6 +388,7 @@ module einstein_euler_initial_data_mod
         patches%tl_current%soln(:,:,19) = T_01/(3.0_dp*H**2)  ! \tilde{T}^{01}
         patches%tl_current%soln(:,:,20) = T_02/(3.0_dp*H**2)  ! \tidle{T}^{02}
         patches%tl_current%soln(:,:,21) = T_03/(3.0_dp*H**2)  ! \tilde{T}^{03}
+        patches%tl_current%soln(:,:,22) = 0.0_dp ! Lapse
 
 
 

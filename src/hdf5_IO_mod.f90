@@ -237,7 +237,6 @@ module hdf5_IO_mod
     !####################################################
     subroutine close_hdf()
         implicit none
-        integer :: p
     
         ! Close all datasets
         call h5dclose_f(soln_dset_ids, error)

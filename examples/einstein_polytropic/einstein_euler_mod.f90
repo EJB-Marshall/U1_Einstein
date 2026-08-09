@@ -12,7 +12,7 @@ module einstein_euler_mod
     real(dp) :: K ! Polytropic Parameter
     real(dp) :: n ! Polytropic Index
     real(dp), allocatable :: pressure(:,:) ! Pressure guess for primitive recovery
-    real(dp), allocatable :: lapse(:,:) ! Lapse guess for CMC elliptic equation
+    ! real(dp), allocatable :: lapse(:,:) ! Lapse guess for CMC elliptic equation
 
     contains 
 
@@ -1061,8 +1061,8 @@ module einstein_euler_mod
                         - 0.5_dp*nhat*(udot1 - TwoSqrt3*ahat1) - TwoSqrt3*nhat*n_times + 1.0_dp/TwoSqrt3*udot1*(udot2 + Sqrt3*ahat2) &
                         +1.0_dp/TwoSqrt3*udot2*(udot1 +  Sqrt3*ahat1) + 1.0_dp/Sqrt3*T_12_down
 
-        sources(:,:,13) = -H*(1.0_dp/Sqrt3*udot1 + ahat1) - 2.0_dp*sigma_plus*(1.0_dp/TwoSqrt3*udot1 + 2.0_dp*ahat1) + sigma3*(0.5_dp*udot1 + TwoSqrt3*ahat2) &
-                        + Omega3*(1.0_dp/TwoSqrt3*udot1 - ahat2) - TwoSqrt3*n_times*sigma_minus - Sqrt3*nhat*sigma3 - TwoSqrt3*n_plus*sigma_times &
+        sources(:,:,13) = -H*(1.0_dp/Sqrt3*udot1 + ahat1) - 2.0_dp*sigma_plus*(1.0_dp/TwoSqrt3*udot1 + 2.0_dp*ahat1) + sigma3*(0.5_dp*udot2 + TwoSqrt3*ahat2) &
+                        + Omega3*(1.0_dp/TwoSqrt3*udot2 - ahat2) - TwoSqrt3*n_times*sigma_minus - Sqrt3*nhat*sigma3 - TwoSqrt3*n_plus*sigma_times &
                         + 1.0_dp/Sqrt3*T_01_down
 
         sources(:,:,14) = -H*(1.0_dp/Sqrt3*udot2 + ahat2) + (sigma_plus + Sqrt3*sigma_minus)*(1.0_dp/TwoSqrt3*udot2 + 2.0_dp*ahat2) &
@@ -1076,7 +1076,7 @@ module einstein_euler_mod
                         - 1.0_dp/3.0_dp*T_00_down - 1.0_dp/6.0_dp*(T_11_down + T_22_down + T_33_down)
 
 
-        sources(:,:,16) = -nhat*(sigma_plus + Sqrt3*sigma_minus + H) - n_times*(Omega3 - Sqrt3*sigma3) + 1.0_dp/TwoSqrt3*udot1*(Omega3 + Sqrt3*sigma3) &
+        sources(:,:,16) = -nhat*(sigma_plus + Sqrt3*sigma_minus + H) - n_times*(Omega3 - Sqrt3*sigma3) + 1.0_dp/TwoSqrt3*udot1*(Omega3 - Sqrt3*sigma3) &
                         + 1.0_dp/TwoSqrt3*udot2*(-3.0_dp*sigma_plus + Sqrt3*sigma_minus)
 
         sources(:,:,17) = n_plus*(2.0_dp*sigma_plus - TwoSqrt3*sigma_minus - H) + TwoSqrt3*sigma2*nhat + TwoSqrt3*n_times*sigma_times - udot1*sigma_times &

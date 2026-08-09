@@ -434,7 +434,7 @@ for k in range(len(file_names)):
     C_M1, C_M2, C_M3, C_H, C1_112, C1_122,\
           C1_132, C1_133, C1_233, C4, C_H_T1, \
     C_H_T2, C_H_T3, C_H_T4, C_H_T5, C_H_T6 = constraint_eval(soln,lmbda,K,dx,t)
-    l2norm = computel2norm(C_H,dx)
+    l2norm = computel2norm(C_M3,dx)
     # l2norm = compute_integral_abs(C4,dx)
 
     # plt.plot(t,np.max(np.abs(C_H),axis=(1,2)),label = 'max|C_H|')
@@ -452,8 +452,8 @@ for k in range(len(file_names)):
     t_list.append(t)
     norm_list.append(l2norm)
     # grid_list.append(grid)
-    # convergence_list.append(soln[time,Var,:,:])
-    convergence_list.append(C_H[time,:,:])
+    convergence_list.append(soln[time,Var,:,:])
+    # convergence_list.append(C_H[time,:,:])
     # convergence_arrays.append(soln[:,Var,:,:])
     print(soln[time,Var,:,:].shape)
     dx_list.append(dx)
@@ -481,7 +481,7 @@ plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$32$')
 plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$64$')
 plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$128$')
 # plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$256$')
-# # plt.plot(t_list[0],norm_list[0],label=r'$50$')
+# plt.plot(t_list[0],norm_list[0],label=r'$50$')
 # plt.plot(t_list[1],norm_list[1],label=r'$100$')
 # plt.plot(t_list[2],norm_list[2],label=r'$200$')
 # plt.plot(t_list[3],norm_list[3],label=r'$400$')

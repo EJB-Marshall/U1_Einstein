@@ -9,7 +9,7 @@ from scipy.signal import find_peaks
 
 
 ### Load HDF File
-Output_1 = h5py.File('../HDF_Files/N64_FutureTest_Big.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/N32_Test.hdf5', 'r')
 
 # Load solution data
 soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -61,6 +61,7 @@ T_00_tilde = soln[:,17,:,:]
 T_01_tilde = soln[:,18,:,:]
 T_02_tilde = soln[:,19,:,:]
 T_03_tilde = soln[:,20,:,:]
+alpha = soln[:,21,:,:]
 
 # H value from CMC slicing
 H = np.zeros_like(E11)
@@ -502,7 +503,7 @@ def model(t, log_a,b):
 # H1_nu2 = computeH1norm(nu2,dx)
 # H1_mu = computeH1norm(mu,dx)
 
-# # # Find peaks of mu norm decay
+# # # # Find peaks of mu norm decay
 # peaks_mu, properties = find_peaks(H1_mu, prominence=1e-6)
 
 # popt, pcov = curve_fit(model, t[peaks_mu[:]], (np.log(H1_mu))[peaks_mu[:]], p0=x0)
@@ -522,46 +523,46 @@ def model(t, log_a,b):
 
 # plt.plot(t_var[:],H1_mu,color='tab:blue',label=r'$\|\mu\|_{\dot{H}^{s}}$')
 # plt.plot(t_var[:],H1_nu1,color='tab:green',label=r'$\|\nu_{1}\|_{\dot{H}^{s}}$')
-# # plt.plot(t_var[:],H1_nu2,color='tab:green',label=r'$\|\nu_{2}\|_{\dot{H}^{s}}$')
-# # plt.plot(t_var[:],computeH1norm(T_01_tilde,dx),color='tab:red',label=r'$\|T^{00}\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[:],H1_nu2,color='tab:green',label=r'$\|\nu_{2}\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[:],computeH1norm(T_01_tilde,dx),color='tab:red',label=r'$\|T^{00}\|_{\dot{H}^{s}}$')
 # plt.plot(t_var[peaks_mu],H1_mu[peaks_mu],'x',color='tab:orange',label=r'Numerically Computed Peaks')
 # plt.plot(t_var[peaks_nu1],H1_nu1[peaks_nu1],'x',color='tab:orange')#,label=r'Numerically Computed Peaks')
 # plt.plot(t_var,np.exp(a_fit_mu + b_fit_mu*t_var),'-.',color='black',label=f'${sci_latex(np.exp(a_fit_mu))}e^{{{b_fit_mu:.3f} \\cdot t}}$')
 # plt.plot(t_var,np.exp(a_fit_nu1 + b_fit_nu1*t_var),'--',color='black',label=f'${sci_latex(np.exp(a_fit_nu1))}e^{{{b_fit_nu1:.3f} \\cdot t}}$')
-# plt.legend()
+# # plt.legend()
 # plt.yscale('log')
-# # plt.title(f'$N^{{2}}={Nx}^{{2}}, n = {n}, K = {K}$')
+# # # plt.title(f'$N^{{2}}={Nx}^{{2}}, n = {n}, K = {K}$')
 # plt.show()
 
 
     
 # # Compute max over domain
-# plt.figure(1)
-# # plt.plot(t_var,np.max(mu,axis=(1,2)),label=r'$\max|\mu|$')
-# # plt.plot(t_var,np.max(K*mu**((n+1)/n),axis=(1,2)),label=r'$\max|K\mu^{\frac{n+1}{n}}|$')
-# # plt.plot(t_var,np.max(nu_norm,axis=(1,2)),label=r'$\max(\nu_{A}\nu^{A})$')
-# # plt.plot(t_var[:],computeH1norm(T_00_tilde,dx),label=r'$\|e_{1}^{1}\|_{\dot{H}^{s}}$')
-# # plt.plot(t_var[:],computeH1norm(E22,dx),label=r'$\|e_{2}^{2}\|_{\dot{H}^{s}}$')
-# # plt.plot(t_var[:],computeH1norm(E33,dx),label=r'$\|e_{3}^{3}\|_{\dot{H}^{s}}$')
-# # plt.plot(t[:],np.min(np.abs(alpha),axis=(1,2))[:],'--',label=r'$\min |\alpha|$')
-# plt.plot(t_var[:],np.max(np.abs(Sigma_scalar),axis=(1,2))[:],label=r'$\max |\Sigma_{AB}\Sigma^{AB}|$')
-# plt.plot(t_var[:],np.max(np.abs(T_00_tilde),axis=(1,2))[:],label=r'$\max |T_{00}/(3H^2)|$')
-# # plt.plot(t_var[:],np.min(np.abs(T_00_tilde),axis=(1,2))[:],label=r'$\min |T_{00}/(3H^2)|$')
-# # plt.plot(t_var[:],np.max(np.abs(E_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)|$')
-# # plt.plot(t_var[:],np.max(np.abs(H_weyl_norm),axis=(1,2))[:],label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
-# # plt.plot(t_var[:],np.max(np.abs(E_weyl_norm - H_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)-H_{AB}H^{AB}/(H^4)|$')
-# plt.plot(t_var[:],np.max(np.abs(ricci_scalar_3),axis=(1,2))[:],label=r'$\max |{}^{(3)}R/H^{2}|$')
-# # plt.plot(t_var[:],np.max(np.abs(Weyl_C_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{C}/H^4|$')
-# # plt.plot(t_var[:],np.max(np.abs(Weyl_P_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{P}/(H^4)|$')
-# # plt.plot(t_var[:],np.max(np.abs(kretschmann_scalar_3_normalised),axis=(1,2))[:],label=r'$\max |{}^{(3)}K/H^4|$')
-# # plt.plot(t_var[:],np.max(max_frame_comp,axis=(1,2))[:],label=r'$\max |E_{A}^{\Omega}|$')
-# # plt.plot(t[:],np.max(np.abs(spatial_det),axis=(1,2))[:],label=r'$\max |\sqrt{h}|$')
-# plt.xlabel(r'$t$')
-# plt.yscale('log')
-# # plt.ylim([1e-15,10])
-# plt.legend()
-# plt.title(f"$N^{2}={Nx}^{2}, K={K}, n={n}$")
-# plt.show()
+plt.figure(1)
+# plt.plot(t_var,np.max(mu,axis=(1,2)),label=r'$\max|\mu|$')
+# plt.plot(t_var,np.max(K*mu**((n+1)/n),axis=(1,2)),label=r'$\max|K\mu^{\frac{n+1}{n}}|$')
+# plt.plot(t_var,np.max(nu_norm,axis=(1,2)),label=r'$\max(\nu_{A}\nu^{A})$')
+# plt.plot(t_var[:],computeH1norm(T_00_tilde,dx),label=r'$\|e_{1}^{1}\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[:],computeH1norm(E22,dx),label=r'$\|e_{2}^{2}\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[:],computeH1norm(E33,dx),label=r'$\|e_{3}^{3}\|_{\dot{H}^{s}}$')
+# plt.plot(t[:],np.min(np.abs(alpha),axis=(1,2))[:],'--',label=r'$\min |\alpha|$')
+plt.plot(t_var[:],np.max(np.abs(Sigma_scalar),axis=(1,2))[:],label=r'$\max |\Sigma_{AB}\Sigma^{AB}|$')
+plt.plot(t_var[:],np.max(np.abs(T_00_tilde),axis=(1,2))[:],label=r'$\max |T_{00}/(3H^2)|$')
+# plt.plot(t_var[:],np.min(np.abs(T_00_tilde),axis=(1,2))[:],label=r'$\min |T_{00}/(3H^2)|$')
+plt.plot(t_var[:],np.max(np.abs(E_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)|$')
+plt.plot(t_var[:],np.max(np.abs(H_weyl_norm),axis=(1,2))[:],label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
+plt.plot(t_var[:],np.max(np.abs(E_weyl_norm - H_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)-H_{AB}H^{AB}/(H^4)|$')
+plt.plot(t_var[:],np.max(np.abs(ricci_scalar_3),axis=(1,2))[:],label=r'$\max |{}^{(3)}R/H^{2}|$')
+plt.plot(t_var[:],np.max(np.abs(Weyl_C_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{C}/H^4|$')
+plt.plot(t_var[:],np.max(np.abs(Weyl_P_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{P}/(H^4)|$')
+plt.plot(t_var[:],np.max(np.abs(kretschmann_scalar_3_normalised),axis=(1,2))[:],label=r'$\max |{}^{(3)}K/H^4|$')
+plt.plot(t_var[:],np.max(max_frame_comp,axis=(1,2))[:],label=r'$\max |E_{A}^{\Omega}|$')
+# plt.plot(t[:],np.max(np.abs(spatial_det),axis=(1,2))[:],label=r'$\max |\sqrt{h}|$')
+plt.xlabel(r'$t$')
+plt.yscale('log')
+# plt.ylim([1e-15,10])
+plt.legend()
+plt.title(f"$N^{2}={Nx}^{2}, K={K}, n={n}$")
+plt.show()
 
 
 # Compute averages over domain
@@ -742,19 +743,19 @@ i = -1
 #-----------------------------------
 # 3D Plot Animation
 #-----------------------------------
-var = 14
-fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
-skip = 1
-for i in range(0,np.shape(t)[0],2):
+# var = 14
+# fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+# skip = 1
+# for i in range(0,np.shape(t)[0],2):
 
     
-        CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],T_00_tilde[i,::skip,::skip], cmap=cm.coolwarm)
-        # plt.colorbar()
-        # ax.set_zlim(-0.1,0.1)
-        plt.draw()
-        plt.title(t[i])
-        plt.pause(0.15)
-        ax.cla()
+#         CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],alpha[i,::skip,::skip], cmap=cm.coolwarm)
+#         # plt.colorbar()
+#         # ax.set_zlim(-0.1,0.1)
+#         plt.draw()
+#         plt.title(t[i])
+#         plt.pause(0.15)
+#         ax.cla()
 
 
 
@@ -804,6 +805,13 @@ for i in range(0,np.shape(t)[0],2):
 # # ax.set_xlim(-0.5,0.5)
 # plt.title(t[i])
 # plt.show()
+
+
+# for i in range(10):
+#     plt.plot(t,Sigma_plus[:,32-i,11+i])
+# plt.show()
+
+
 
 
 

@@ -18,7 +18,7 @@ module pde_system_mod
     integer :: Nvar, Nvec
     integer, allocatable :: Nvec_start(:) ! Starting index of each vector variable
     real(dp) :: CS_x, CS_y
-    real(dp), allocatable :: entropy(:,:)
+    real(dp), allocatable :: lapse(:,:)
 
     contains
 

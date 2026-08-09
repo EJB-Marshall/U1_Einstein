@@ -44,33 +44,16 @@ module timestepping_mod
         type(patch), intent(inout) :: patches
         real(dp), intent(in) :: dt
         real(dp) :: t0
-        ! real(dp) :: y0(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar)
-        ! real(dp) :: k1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar), &
-        !             k2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar), &
-        !             k3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar), & 
-        !             k4(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar)! Runge-Kutta Substeps
-        ! real(dp) :: y1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar), & 
-        !             y2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar), &
-        !             y3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar)
-        integer :: p, k 
+        integer :: i,j, k 
         real(dp) :: nu1, nu2, nu3, nu_norm, factor, eps
-        integer :: i, j
         real(dp) :: eps_diss ! KO-Dissipation Parameter
-        eps_diss = 0.5_dp
+        real(dp), allocatable :: lapse_tmp(:,:)
+        eps_diss = 0.4_dp
 
-        ! Initialise substep arrays
-        ! k1(:,:,:,:) = 0.0_dp
-        ! k2(:,:,:,:) = 0.0_dp
-        ! k3(:,:,:,:) = 0.0_dp
-        ! k4(:,:,:,:) = 0.0_dp
-
-        ! y0(:,:,:,:) = 0.0_dp
-        ! y1(:,:,:,:) = 0.0_dp
-        ! y2(:,:,:,:) = 0.0_dp
-        ! y3(:,:,:,:) = 0.0_dp
 
         t0 = patches%tl_current%t
         y0(:,:,:) = patches%tl_current%soln
+        allocate(lapse_tmp(1-patches%cgrid%Ngz:patches%cgrid%Nx+patches%cgrid%Ngz,1-patches%cgrid%Ngz:patches%cgrid%Ny+patches%cgrid%Ngz))
 
         call patches%system%apply_BCs(patches%cgrid,y0)
 
@@ -78,6 +61,7 @@ module timestepping_mod
         ! Step 1
         call patches%system%compute_rhs(t0,y0(:,:,:),patches%cgrid,k1(:,:,:))
         y1(:,:,:) = y0(:,:,:) + 0.5_dp*dt*k1(:,:,:)
+        lapse_tmp = patches%system%lapse
 
         
         call patches%system%apply_BCs(patches%cgrid,y1)
@@ -102,12 +86,6 @@ module timestepping_mod
         !         y1(i,j,22) = nu3 * factor
         !     end if
         !     end do
-        ! end do
-
-        ! Apply Kreiss-Oliger Dissipation Filter
-        ! do k = 1, 25
-        !     ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
-        !     y1(:,:,k) = y1(:,:,k) + KO_Diss_Filter(y1(:,:,k),eps_diss)
         ! end do
         
         ! Step 2
@@ -139,12 +117,6 @@ module timestepping_mod
         !     end do
         ! end do
 
-        ! Apply Kreiss-Oliger Dissipation Filter
-        ! do k = 1, 25
-        !     ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
-        !     y2(:,:,k) = y2(:,:,k) + KO_Diss_Filter(y2(:,:,k),eps_diss)
-        ! end do
-
         ! Step 3
         call patches%system%compute_rhs(t0+0.5_dp*dt,y2(:,:,:),patches%cgrid,k3(:,:,:))
         y3(:,:,:) = y0(:,:,:) + dt*k3(:,:,:)
@@ -173,11 +145,6 @@ module timestepping_mod
         !     end do
         ! end do
 
-       ! Apply Kreiss-Oliger Dissipation Filter
-        ! do k = 1, 25
-        !     if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
-        !     y3(:,:,k) = y3(:,:,k) + KO_Diss_Filter(y3(:,:,k),eps_diss)
-        ! end do
 
         ! Step 4
         call patches%system%compute_rhs(t0+dt,y3(:,:,:),patches%cgrid,k4(:,:,:))
@@ -211,12 +178,14 @@ module timestepping_mod
                         
 
         ! Apply Kreiss-Oliger Dissipation Filter
-        do k = 1, 21
-            ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
-            ! if ((k >22)) cycle ! Skip gauge variables
-            y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
-        end do
+        ! do k = 1, 21
+        !     ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
+        !     ! if ((k >22)) cycle ! Skip gauge variables
+        !     y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
+        ! end do
 
+        ! Save lapse from elliptic eqn if necessary:
+        y0(:,:,patches%system%Nvar) = lapse_tmp
         
         ! Update current timelevel array
         patches%tl_current%soln = y0(:,:,:)
@@ -232,24 +201,10 @@ module timestepping_mod
         type(patch), intent(inout) :: patches
         real(dp), intent(in) :: dt
         real(dp) :: t0
-        ! real(dp) :: y0(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar)
-        ! real(dp) :: k1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar), &
-        !             k2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar), &
-        !             k3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar)
-        ! real(dp) :: y1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar), & 
-        !             y2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches%system%Nvar)
-        integer :: p 
         real(dp) :: nu1, nu2, nu3, nu_norm, factor, eps_diss
         integer :: i, j, k
         eps_diss = 0.5_dp
 
-        ! Initialise substep arrays
-        ! k1(:,:,:) = 0.0_dp
-        ! k2(:,:,:) = 0.0_dp
-        ! k3(:,:,:) = 0.0_dp
-
-        ! y1(:,:,:) = 0.0_dp
-        ! y2(:,:,:) = 0.0_dp
 
         t0 = patches%tl_current%t
         y0(:,:,:) = patches%tl_current%soln
