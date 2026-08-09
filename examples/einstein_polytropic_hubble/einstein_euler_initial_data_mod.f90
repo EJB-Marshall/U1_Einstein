@@ -44,7 +44,7 @@ module einstein_euler_initial_data_mod
         
         ! Perturbation Parameters
         a = 1.0_dp
-        eps = 1e-2_dp
+        eps = 1e-1_dp
         ! eps = aux3 ! Used for parameter search runs
         print *, "eps = ", eps
         a1 = a

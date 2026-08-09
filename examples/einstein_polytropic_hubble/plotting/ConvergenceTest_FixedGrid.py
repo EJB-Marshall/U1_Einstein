@@ -400,13 +400,13 @@ dx_list = []
 N_list = []
 
 
-file_names = ['N32_Test.hdf5','N64_Test.hdf5','N128_Test.hdf5']#,'N256_Test.hdf5']#,'N512_K0p2_nparam5p0_eps1e-3.hdf5']
+file_names = ['N32_Test.hdf5','N64_Test.hdf5','N128_Test.hdf5','N256_Test.hdf5']#,'N512_Test.hdf5']
 
 for k in range(len(file_names)):
     Output = h5py.File('../HDF_Files/'+file_names[k], 'r')
 
-    time = 12
-    Var = 12
+    time = 139
+    Var = 18
 
     # Load solution data
     soln = Output['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -462,7 +462,7 @@ for k in range(len(file_names)):
 
 
 ### Compute restricted high resolution run
-# avg_high_res = restrict_grid(convergence_list[3],3)
+avg_high_res = restrict_grid(convergence_list[3],3)
 
 
 plt.rcParams.update({"text.usetex": True,
@@ -480,7 +480,7 @@ plt.figure(1)
 plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$32$')
 plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$64$')
 plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$128$')
-# plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$256$')
+plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$256$')
 # plt.plot(t_list[0],norm_list[0],label=r'$50$')
 # plt.plot(t_list[1],norm_list[1],label=r'$100$')
 # plt.plot(t_list[2],norm_list[2],label=r'$200$')
@@ -537,38 +537,38 @@ plt.show()
 # Table of L1, L2, and L_inf errors
 #-----------------------------------------
 
-# norm1_L2 = computel2norm_single(convergence_list[0][:]-avg_high_res[-1][:],dx_list[0])
-# norm2_L2 = computel2norm_single(convergence_list[1][:]-avg_high_res[-2][:],dx_list[1])
-# norm3_L2 = computel2norm_single(convergence_list[2][:]-avg_high_res[-3][:],dx_list[2])
-# # norm4_L2 = computel2norm_single(convergence_list[3][:]-avg_high_res[-4][:],dx_list[3])
-# L2_errors = [norm1_L2,norm2_L2,norm3_L2]
-# L2_order = np.log2([0.0, L2_errors[0]/L2_errors[1], L2_errors[1]/L2_errors[2]])#, L2_errors[2]/L2_errors[3]])
-# L2_order[0] = 0.0
+norm1_L2 = computel2norm_single(convergence_list[0][:]-avg_high_res[-1][:],dx_list[0])
+norm2_L2 = computel2norm_single(convergence_list[1][:]-avg_high_res[-2][:],dx_list[1])
+norm3_L2 = computel2norm_single(convergence_list[2][:]-avg_high_res[-3][:],dx_list[2])
+# norm4_L2 = computel2norm_single(convergence_list[3][:]-avg_high_res[-4][:],dx_list[3])
+L2_errors = [norm1_L2,norm2_L2,norm3_L2]
+L2_order = np.log2([0.0, L2_errors[0]/L2_errors[1], L2_errors[1]/L2_errors[2]])#, L2_errors[2]/L2_errors[3]])
+L2_order[0] = 0.0
 
 
-# norm1_L1 = computel1norm_single(convergence_list[0][:]-avg_high_res[-1][:],dx_list[0])
-# norm2_L1 = computel1norm_single(convergence_list[1][:]-avg_high_res[-2][:],dx_list[1])
-# norm3_L1 = computel1norm_single(convergence_list[2][:]-avg_high_res[-3][:],dx_list[2])
-# # norm4_L1 = computel1norm_single(convergence_list[3][:]-avg_high_res[-4][:],dx_list[3])
-# L1_errors = [norm1_L1,norm2_L1,norm3_L1]
-# L1_order = np.log2([0.0, L1_errors[0]/L1_errors[1], L1_errors[1]/L1_errors[2]])#, L1_errors[2]/L1_errors[3]])
-# L1_order[0] = 0.0
+norm1_L1 = computel1norm_single(convergence_list[0][:]-avg_high_res[-1][:],dx_list[0])
+norm2_L1 = computel1norm_single(convergence_list[1][:]-avg_high_res[-2][:],dx_list[1])
+norm3_L1 = computel1norm_single(convergence_list[2][:]-avg_high_res[-3][:],dx_list[2])
+# norm4_L1 = computel1norm_single(convergence_list[3][:]-avg_high_res[-4][:],dx_list[3])
+L1_errors = [norm1_L1,norm2_L1,norm3_L1]
+L1_order = np.log2([0.0, L1_errors[0]/L1_errors[1], L1_errors[1]/L1_errors[2]])#, L1_errors[2]/L1_errors[3]])
+L1_order[0] = 0.0
 
-# norm1_Linf = computelinfnorm_single(convergence_list[0][:]-avg_high_res[-1][:])
-# norm2_Linf = computelinfnorm_single(convergence_list[1][:]-avg_high_res[-2][:])
-# norm3_Linf = computelinfnorm_single(convergence_list[2][:]-avg_high_res[-3][:])
-# # norm4_Linf = computelinfnorm_single(convergence_list[3][:]-avg_high_res[-4][:])
-# Linf_errors = [norm1_Linf,norm2_Linf,norm3_Linf]
-# Linf_order = np.log2([0.0, Linf_errors[0]/Linf_errors[1], Linf_errors[1]/Linf_errors[2]])#, Linf_errors[2]/Linf_errors[3]])
-# Linf_order[0] = 0.0
+norm1_Linf = computelinfnorm_single(convergence_list[0][:]-avg_high_res[-1][:])
+norm2_Linf = computelinfnorm_single(convergence_list[1][:]-avg_high_res[-2][:])
+norm3_Linf = computelinfnorm_single(convergence_list[2][:]-avg_high_res[-3][:])
+# norm4_Linf = computelinfnorm_single(convergence_list[3][:]-avg_high_res[-4][:])
+Linf_errors = [norm1_Linf,norm2_Linf,norm3_Linf]
+Linf_order = np.log2([0.0, Linf_errors[0]/Linf_errors[1], Linf_errors[1]/Linf_errors[2]])#, Linf_errors[2]/Linf_errors[3]])
+Linf_order[0] = 0.0
 
-# # Print error table 
-# print('===============================================================================')
-# print('  N     L_2 Error     Order     L_1 Error     Order       L_Inf Error    Order ')
-# print('===============================================================================')
-# for k in range(len(file_names)-1):
-#     print('{:6d}   {:.4e}  {:.4e}   {:.4e}  {:.4e}   {:.4e}  {:.4e} '.format(N_list[k], L2_errors[k], L2_order[k], L1_errors[k], L1_order[k], Linf_errors[k], Linf_order[k]))
-# print('===============================================================================')
+# Print error table 
+print('===============================================================================')
+print('  N     L_2 Error     Order     L_1 Error     Order       L_Inf Error    Order ')
+print('===============================================================================')
+for k in range(len(file_names)-1):
+    print('{:6d}   {:.4e}  {:.4e}   {:.4e}  {:.4e}   {:.4e}  {:.4e} '.format(N_list[k], L2_errors[k], L2_order[k], L1_errors[k], L1_order[k], Linf_errors[k], Linf_order[k]))
+print('===============================================================================')
 
 
 

@@ -9,7 +9,7 @@ from scipy.signal import find_peaks
 
 
 ### Load HDF File
-Output_1 = h5py.File('../HDF_Files/N32_Test.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/N256_Test.hdf5', 'r')
 
 # Load solution data
 soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)

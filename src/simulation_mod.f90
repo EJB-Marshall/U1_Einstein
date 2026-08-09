@@ -133,7 +133,7 @@ module simulation_mod
 
 
             ! Update solution using Runge Kutta routine
-            call rk3(this%patches,dt)
+            call rk4(this%patches,dt)
 
 
             ! Update time after a single timestep
