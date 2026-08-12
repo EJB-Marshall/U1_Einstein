@@ -43,9 +43,9 @@ module einstein_euler_initial_data_mod
         
         ! Perturbation Parameters
         a = 1.0_dp
-        ! eps = 0.01_dp
-        eps = aux3 ! Used for parameter search runs
-        print *, "eps = ", aux3
+        eps = 0.5_dp
+        ! eps = aux3 ! Used for parameter search runs
+        ! print *, "eps = ", aux3
         a1 = a
         a2 = a
         a3 = a
@@ -214,7 +214,7 @@ module einstein_euler_initial_data_mod
                     end do
                 end do
 
-                 if (maxval(abs(inner_res)) < 1e-8_dp) then
+                 if (maxval(abs(inner_res)) < 1e-10_dp) then
                     ! print *, maxval(abs(inner_res))
                     exit
                 end if

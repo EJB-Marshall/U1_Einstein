@@ -600,9 +600,9 @@ module diff_op_mod
         Ny = cgrid%Ny
 
         do i = 1, Nvar_local
-            flux(0:Nx,0:Ny,i) = 0.5_dp*( (flux_plus(0:Nx,0:Ny,i) + flux_minus(0:Nx,0:Ny,i))  - char_speed(0:Nx,0:Ny)*(cons_plus(0:Nx,0:Ny,i)  - cons_minus(0:Nx,0:Ny,i))) ! Future flux
+            ! flux(0:Nx,0:Ny,i) = 0.5_dp*( (flux_plus(0:Nx,0:Ny,i) + flux_minus(0:Nx,0:Ny,i))  - char_speed(0:Nx,0:Ny)*(cons_plus(0:Nx,0:Ny,i)  - cons_minus(0:Nx,0:Ny,i))) ! Future flux
 
-            ! flux(:,:,i) = 0.5_dp*( (flux_plus(:,:,i) + flux_minus(:,:,i))  + char_speed(:,:)*(cons_plus(:,:,i)  - cons_minus(:,:,i))) ! Past flux
+            flux(:,:,i) = 0.5_dp*( (flux_plus(:,:,i) + flux_minus(:,:,i))  + char_speed(:,:)*(cons_plus(:,:,i)  - cons_minus(:,:,i))) ! Past flux
         end do
 
     end subroutine local_lax_friedrichs

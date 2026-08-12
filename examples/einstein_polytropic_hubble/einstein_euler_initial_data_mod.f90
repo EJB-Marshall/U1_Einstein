@@ -44,7 +44,7 @@ module einstein_euler_initial_data_mod
         
         ! Perturbation Parameters
         a = 1.0_dp
-        eps = 1e-1_dp
+        eps = 1e-2_dp
         ! eps = aux3 ! Used for parameter search runs
         print *, "eps = ", eps
         a1 = a
@@ -67,8 +67,8 @@ module einstein_euler_initial_data_mod
         rho = 3.0_dp*H**2 + eps*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
         T_00 = rho
         Z_plus = b1
-        Z_minus = b2 + b2*sin(patches%cgrid%coordinates_x)
-        Z_2 = b3 + b3*sin(patches%cgrid%coordinates_y)
+        Z_minus = b2*sin(patches%cgrid%coordinates_x)
+        Z_2 = b3*sin(patches%cgrid%coordinates_y)
         ! Z_plus = 0.0_dp
         ! Z_minus = 0.0_dp
         ! Z_2 = 0.0_dp

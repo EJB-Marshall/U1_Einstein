@@ -9,7 +9,7 @@ from scipy.signal import find_peaks
 
 
 ### Load HDF File
-Output_1 = h5py.File('../HDF_Files/N256_Test.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/N512_Test.hdf5', 'r')
 
 # Load solution data
 soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -493,15 +493,15 @@ t_var = t
 #--------------------------------------------------
 
 #------- Least Squares Estimate for mu decay
-def model(t, log_a,b):
-    return log_a + b*t
+# def model(t, log_a,b):
+#     return log_a + b*t
 
 
 # # Initial guess for parameters
 # x0 = [1,-2/3]
-# H1_nu1 = computeH1norm(nu1,dx)
-# H1_nu2 = computeH1norm(nu2,dx)
-# H1_mu = computeH1norm(mu,dx)
+H1_nu1 = computeH1norm(nu1,dx)
+H1_nu2 = computeH1norm(nu2,dx)
+H1_mu = computeH1norm(mu,dx)
 
 # # # # Find peaks of mu norm decay
 # peaks_mu, properties = find_peaks(H1_mu, prominence=1e-6)
@@ -521,18 +521,18 @@ def model(t, log_a,b):
 #     return rf'{coeff:.{decimals}f} \cdot 10^{{{exp}}}'
 
 
-# plt.plot(t_var[:],H1_mu,color='tab:blue',label=r'$\|\mu\|_{\dot{H}^{s}}$')
-# plt.plot(t_var[:],H1_nu1,color='tab:green',label=r'$\|\nu_{1}\|_{\dot{H}^{s}}$')
-# plt.plot(t_var[:],H1_nu2,color='tab:green',label=r'$\|\nu_{2}\|_{\dot{H}^{s}}$')
+plt.plot(t_var[:],H1_mu,color='tab:blue',label=r'$\|\mu\|_{\dot{H}^{s}}$')
+plt.plot(t_var[:],H1_nu1,color='tab:green',label=r'$\|\nu_{1}\|_{\dot{H}^{s}}$')
+plt.plot(t_var[:],H1_nu2,color='tab:green',label=r'$\|\nu_{2}\|_{\dot{H}^{s}}$')
 # plt.plot(t_var[:],computeH1norm(T_01_tilde,dx),color='tab:red',label=r'$\|T^{00}\|_{\dot{H}^{s}}$')
 # plt.plot(t_var[peaks_mu],H1_mu[peaks_mu],'x',color='tab:orange',label=r'Numerically Computed Peaks')
 # plt.plot(t_var[peaks_nu1],H1_nu1[peaks_nu1],'x',color='tab:orange')#,label=r'Numerically Computed Peaks')
 # plt.plot(t_var,np.exp(a_fit_mu + b_fit_mu*t_var),'-.',color='black',label=f'${sci_latex(np.exp(a_fit_mu))}e^{{{b_fit_mu:.3f} \\cdot t}}$')
 # plt.plot(t_var,np.exp(a_fit_nu1 + b_fit_nu1*t_var),'--',color='black',label=f'${sci_latex(np.exp(a_fit_nu1))}e^{{{b_fit_nu1:.3f} \\cdot t}}$')
-# # plt.legend()
-# plt.yscale('log')
-# # # plt.title(f'$N^{{2}}={Nx}^{{2}}, n = {n}, K = {K}$')
-# plt.show()
+plt.legend()
+plt.yscale('log')
+# # plt.title(f'$N^{{2}}={Nx}^{{2}}, n = {n}, K = {K}$')
+plt.show()
 
 
     

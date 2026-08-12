@@ -100,19 +100,19 @@ module simulation_mod
             ! print *, "CS_y = ", this%patches%system%CS_y
 
             !# Increasing t
-            dt = min(this%CFL*this%patches%cgrid%dx/CS_max,&
-                    this%CFL*this%patches%cgrid%dx)
+            ! dt = min(this%CFL*this%patches%cgrid%dx/CS_max,&
+            !         this%CFL*this%patches%cgrid%dx)
 
 
-            !#  Force code to finish at correct time:
-            if (this%t0 + dt > this%tend) then
-                dt = this%tend - this%t0
-            end if
+            ! !#  Force code to finish at correct time:
+            ! if (this%t0 + dt > this%tend) then
+            !     dt = this%tend - this%t0
+            ! end if
 
-            !# Force code to save every tsave interval
-            if (this%t0 + dt > tsave) then
-                dt = tsave - this%t0
-            end if
+            ! !# Force code to save every tsave interval
+            ! if (this%t0 + dt > tsave) then
+            !     dt = tsave - this%t0
+            ! end if
 
 
             !!# Decreasing t
@@ -153,7 +153,7 @@ module simulation_mod
 
 
             !     time_buffer(buffer_index) = this%t0
-            !     tsave = tsave + 0.05_dp
+            !     tsave = tsave + 0.1_dp
             !     print *, "t is", this%t0
             !     print *, "dt is", dt
             !     print *, " "
@@ -175,7 +175,7 @@ module simulation_mod
 
 
                 time_buffer(buffer_index) = this%t0
-                tsave = tsave - 0.05_dp
+                tsave = tsave - 0.1_dp
                 ! print *, "t is", this%t0
                 ! print *, "dt is", dt
                 ! print *, " "

@@ -2,11 +2,12 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib import cm
 import h5py
+from scipy.optimize import curve_fit
 
 
 ### Load HDF File
 # Output_1 = h5py.File('../HDF_Files/PSearch_K0p95/PSearch_N400_K0p95_Lmbda1_eps1p000e-05.hdf5', 'r')
-Output_1 = h5py.File('../HDF_Files/vacuum_test_N200_eps5p0.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/N400_ConvergenceTest.hdf5', 'r')
 
 # Load solution data
 soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -313,49 +314,49 @@ j = 0
 var = 14
 
 
-vmin = soln[:,var,:,:].min()
-vmax = soln[:,var,:,:].max()
-for i in range(0,np.shape(t)[0],1):
+# vmin = soln[:,var,:,:].min()
+# vmax = soln[:,var,:,:].max()
+# for i in range(0,np.shape(t)[0],1):
    
     
-    # Clear previous contour collections
-    # for coll in ax.collections:
-    #     coll.remove()
+#     # Clear previous contour collections
+#     # for coll in ax.collections:
+#     #     coll.remove()
 
-    # vmin = soln[:,i,var,:,:].min()
-    # vmax = soln[:,i,var,:,:].max()
+#     # vmin = soln[:,i,var,:,:].min()
+#     # vmax = soln[:,i,var,:,:].max()
 
-    # vmin = prims[:,i,var,:,:].min()
-    # vmax = prims[:,i,var,:,:].max()
+#     # vmin = prims[:,i,var,:,:].min()
+#     # vmax = prims[:,i,var,:,:].max()
 
-    # vmin = density_grad[:,i,:,:].min()
-    # vmax = density_grad[:,i,:,:].max()    
+#     # vmin = density_grad[:,i,:,:].min()
+#     # vmax = density_grad[:,i,:,:].max()    
 
-    # vmin = u_norm[:,i,:,:].min()
-    # vmax = u_norm[:,i,:,:].max()   
+#     # vmin = u_norm[:,i,:,:].min()
+#     # vmax = u_norm[:,i,:,:].max()   
     
 
-    # Create contour levels
-    # levels = np.linspace(vmin, vmax, 120)
-    # levels = np.linspace(0.2, 3.0, 80)
-    # levels = np.linspace(-1, 1, 100)
-    # levels = np.linspace(0.0, 1.0, 200)
+#     # Create contour levels
+#     # levels = np.linspace(vmin, vmax, 120)
+#     # levels = np.linspace(0.2, 3.0, 80)
+#     # levels = np.linspace(-1, 1, 100)
+#     # levels = np.linspace(0.0, 1.0, 200)
 
-    # "Conserved" Variables
-    plt.contourf(x_coords,y_coords,soln[i,0,:,:], levels=100)
-    # plt.contourf(x_coords,y_coords,nu_norm[i,:,:], levels=100)
-    # plt.contourf(x_coords,y_coords,nu1[i,:,:], levels=100)
-    # plt.contourf(x_coords,y_coords,nu2[i,:,:], levels=100)
-    # plt.contourf(x_coords,y_coords,density_grad[i,:,:], levels=100)
-    # plt.contourf(x_coords,y_coords,zeta[i,:,:], levels=300)
+#     # "Conserved" Variables
+#     plt.contourf(x_coords,y_coords,soln[i,0,:,:], levels=100)
+#     # plt.contourf(x_coords,y_coords,nu_norm[i,:,:], levels=100)
+#     # plt.contourf(x_coords,y_coords,nu1[i,:,:], levels=100)
+#     # plt.contourf(x_coords,y_coords,nu2[i,:,:], levels=100)
+#     # plt.contourf(x_coords,y_coords,density_grad[i,:,:], levels=100)
+#     # plt.contourf(x_coords,y_coords,zeta[i,:,:], levels=300)
 
 
-    plt.title("t = " +str(t[i]))
-    plt.colorbar()
-    plt.draw()
-    plt.pause(0.01)
-    plt.cla()
-    plt.clf()
+#     plt.title("t = " +str(t[i]))
+#     plt.colorbar()
+#     plt.draw()
+#     plt.pause(0.01)
+#     plt.cla()
+#     plt.clf()
 
 
 
@@ -575,38 +576,64 @@ def compute_power_spectrum(u,Nx,dx):
 
     return power_spec
 
-# power_spec = compute_power_spectrum(zeta,Nx,dx)
-# k_grid = np.arange(np.shape(power_spec)[1])
-# total_power = np.sum(power_spec[:,1:],axis=1)
-# Sigma = np.zeros_like(power_spec)
-# for i in range(np.shape(t)[0]):
+power_spec = compute_power_spectrum(zeta,Nx,dx)
+k_grid = np.arange(np.shape(power_spec)[1])
+total_power = np.sum(power_spec[:,1:],axis=1)
+Sigma = np.zeros_like(power_spec)
+for i in range(np.shape(t)[0]):
 
-# #     plt.loglog(k_grid[:],power_spec[i,:])
-# #     plt.xlabel('Wavenumber ($|k|$)')
-# #     plt.ylabel('Power Spectrum ($E(k)$)')
-# #     plt.title(f't = {t[i]}')
-# #     plt.draw()
-# #     plt.pause(0.01)
-# #     plt.cla()
+#     plt.loglog(k_grid[:],power_spec[i,:])
+#     plt.xlabel('Wavenumber ($|k|$)')
+#     plt.ylabel('Power Spectrum ($E(k)$)')
+#     plt.title(f't = {t[i]}')
+#     plt.draw()
+#     plt.pause(0.01)
+#     plt.cla()
 
-#     for l in range(np.shape(power_spec)[1]):
-#         Sigma[i,l] = np.sum(power_spec[i,1:l+1])/total_power[i]
+    for l in range(np.shape(power_spec)[1]):
+        Sigma[i,l] = np.sum(power_spec[i,1:l+1])/total_power[i]
 
-# i = 100
+
+### Curve Fitting
+def model(k, a,b):
+    return a*k + b
+
+# # Initial guess for parameters
+x0 = [-5/3,10**8]
+popt, pcov = curve_fit(model, np.log10(k_grid[1:150]), np.log10(power_spec[-1,1:150]), p0=x0)
+a_fit, b_fit = popt
+print(f"a_fit = {a_fit}, b_fit = {b_fit} ")
+
+
+
+# plt.plot(t_var[:],H1_mu,color='tab:blue',label=r'$\|\mu\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[:],H1_nu1,color='tab:green',label=r'$\|\nu_{1}\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[:],H1_nu2,color='tab:green',label=r'$\|\nu_{2}\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[:],computeH1norm(T_01_tilde,dx),color='tab:red',label=r'$\|T^{00}\|_{\dot{H}^{s}}$')
+# plt.plot(t_var[peaks_mu],H1_mu[peaks_mu],'x',color='tab:orange',label=r'Numerically Computed Peaks')
+# plt.plot(t_var[peaks_nu1],H1_nu1[peaks_nu1],'x',color='tab:orange')#,label=r'Numerically Computed Peaks')
+# plt.plot(t_var,np.exp(a_fit_mu + b_fit_mu*t_var),'-.',color='black',label=f'${sci_latex(np.exp(a_fit_mu))}e^{{{b_fit_mu:.3f} \\cdot t}}$')
+# plt.plot(t_var,np.exp(a_fit_nu1 + b_fit_nu1*t_var),'--',color='black',label=f'${sci_latex(np.exp(a_fit_nu1))}e^{{{b_fit_nu1:.3f} \\cdot t}}$')
+# # plt.legend()
+# plt.yscale('log')
+# # # plt.title(f'$N^{{2}}={Nx}^{{2}}, n = {n}, K = {K}$')
+# plt.show()
+
+i = 100
 # plt.loglog(k_grid[1:],power_spec[0,1:],label=f'$t=$ {t[0]:.2f}')
 # plt.loglog(k_grid[1:],power_spec[50,1:],label=f'$t=$ {t[50]:.2f}')
 # plt.loglog(k_grid[1:],power_spec[75,1:],label=f'$t=$ {t[75]:.2f}')
 # plt.loglog(k_grid[1:],power_spec[100,1:],label=f'$t=$ {t[100]:.2f}')
 # plt.loglog(k_grid[1:],power_spec[125,1:],label=f'$t=$ {t[125]:.2f}')
-# plt.loglog(k_grid[1:],power_spec[-1,1:],label=f'$t=$ {t[-1]:.2f}')
-# # plt.loglog(k_grid[1:],10**8*k_grid[1:]**(-5/3))
-# plt.xlabel(r'$\tilde{k}$')
-# plt.ylabel(r'$P(\tilde{k})$')
-# plt.legend(loc='lower left', bbox_to_anchor=(0.1, 0.0))
-# # plt.ylim([10**(-15),10**9])
-# plt.legend()
-# # plt.title(f't = {t[i]}')
-# plt.show()      
+plt.loglog(k_grid[1:],power_spec[-1,1:],label=f'$t=$ {t[-1]:.2f}')
+plt.loglog(k_grid[1:],b_fit*k_grid[1:]**(a_fit))
+plt.xlabel(r'$\tilde{k}$')
+plt.ylabel(r'$P(\tilde{k})$')
+plt.legend(loc='lower left', bbox_to_anchor=(0.1, 0.0))
+# plt.ylim([10**(-15),10**9])
+plt.legend()
+# plt.title(f't = {t[i]}')
+plt.show()      
 
 
 # plt.plot(t,Sigma[:,1],label='K=1')

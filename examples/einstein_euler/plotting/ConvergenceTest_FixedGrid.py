@@ -364,12 +364,12 @@ dx_list = []
 N_list = []
 
 
-file_names = ['Convergence_N50_K0p4_Lmbda1.hdf5','Convergence_N100_K0p4_Lmbda1.hdf5','Convergence_N200_K0p4_Lmbda1.hdf5','Convergence_N400_K0p4_Lmbda1.hdf5']
+file_names = ['N50_ConvergenceTest.hdf5','N100_ConvergenceTest.hdf5','N200_ConvergenceTest.hdf5','N400_ConvergenceTest.hdf5']
 
 for k in range(len(file_names)):
     Output = h5py.File('../HDF_Files/'+file_names[k], 'r')
 
-    time = 100
+    time = -1
     Var = 18
 
     # Load solution data
@@ -389,6 +389,8 @@ for k in range(len(file_names)):
     Nx = np.shape(x_coords)[0]
     Ny = np.shape(x_coords)[1]
 
+    print(f'K = {K}, lmbda = {lmbda}, N = {Nx}')
+
     ### Compute spatial step
     dx = np.abs(x_coords[2,1]-x_coords[1,1])
     dy = np.abs(y_coords[1,2]-y_coords[1,1])
@@ -397,8 +399,8 @@ for k in range(len(file_names)):
 
     C_M1, C_M2, C_M3, C_H, C1_112, C1_122,\
           C1_132, C1_133, C1_233, C4 = constraint_eval(soln,lmbda,K,dx,t)
-    l2norm = computel2norm(C_H,dx)
-    # l2norm = compute_integral_abs(C4,dx)
+    # l2norm = computel2norm(C_H,dx)
+    l2norm = compute_integral_abs(C4,dx)
 
     t_list.append(t)
     norm_list.append(l2norm)
@@ -408,6 +410,8 @@ for k in range(len(file_names)):
     print(soln[time,Var,:,:].shape)
     dx_list.append(dx)
     N_list.append(Nx)
+
+
 
 
 ### Compute restricted high resolution run
@@ -426,23 +430,23 @@ plt.rc('font', size=16)
 
 
 plt.figure(1)
-plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$50$')
-plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$100$')
-plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$200$')
-plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$400$')
-# plt.plot(t_list[0],norm_list[0],label=r'$50$')
-# plt.plot(t_list[1],norm_list[1],label=r'$100$')
-# plt.plot(t_list[2],norm_list[2],label=r'$200$')
-# plt.plot(t_list[3],norm_list[3],label=r'$400$')
+# plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$50$')
+# plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$100$')
+# plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$200$')
+# plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$400$')
+plt.plot(t_list[0],norm_list[0],label=r'$50$')
+plt.plot(t_list[1],norm_list[1],label=r'$100$')
+plt.plot(t_list[2],norm_list[2],label=r'$200$')
+plt.plot(t_list[3],norm_list[3],label=r'$400$')
 # plt.plot(t_list[5],np.log2(norm_list[5]),label=r'$6400$')
 # plt.plot(t_list[3],np.max(np.log(np.abs(E11)),axis=1),label='E11')
 # plt.plot(t_list[3],np.max(tau_log,axis=1),label='T^00')
 # plt.plot(t_list[4],np.log2(norm_list[4]),label=r'$3200$')
 plt.xlabel(r'$t$')
-plt.ylabel(r'$\log_{2}\|C_{H}\|_{2}$')
-# plt.ylabel(r'$| C_{4}|$')
-# plt.ylim(-1e-14,1e-14)
-plt.yscale('log')
+# plt.ylabel(r'$\log_{2}\|C_{H}\|_{2}$')
+plt.ylabel(r'$| C_{4}|$')
+plt.ylim(-1e-14,1e-14)
+# plt.yscale('log')
 plt.legend()
 # plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)
 plt.tight_layout()
