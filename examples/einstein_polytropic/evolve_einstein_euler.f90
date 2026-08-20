@@ -35,7 +35,7 @@ call create_new_patch(patch_grid,einstein_euler_sys,t0,1,patches)
 call initialise_einstein_euler_data(patches)
 
 !Initialise simulation
-call initialise_simulation(patches,0.05_dp,t0,tend,filename,einstein_euler_simulation)
+call initialise_simulation(patches,0.3_dp,t0,tend,filename,einstein_euler_simulation)
 
 call einstein_euler_simulation%evolve_system()
 

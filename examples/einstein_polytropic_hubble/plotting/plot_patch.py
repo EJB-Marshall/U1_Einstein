@@ -8,78 +8,6 @@ from scipy.optimize import curve_fit, newton
 from scipy.signal import find_peaks
 
 
-### Load HDF File
-Output_1 = h5py.File('../HDF_Files/N512_Test.hdf5', 'r')
-
-# Load solution data
-soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
-
-### Load auxiliary variables
-aux = Output_1['Aux'][:]
-K = aux[0]
-n = aux[1]
-
-print(f"K = {K}")
-print(f'n = {n}')
-
-### Load time data and computational coordinates 
-t = Output_1['Time'][:]
-x_coords = Output_1['x_coordinates'][:,:].T
-y_coords = Output_1['y_coordinates'][:,:].T
-
-Nx = np.shape(x_coords)[0]
-Ny = np.shape(x_coords)[1]
-
-
-### Compute spatial step
-dx = np.abs(x_coords[2,1]-x_coords[1,1])
-dy = np.abs(y_coords[1,2]-y_coords[1,1])
-
-print(np.shape(soln))
-        
-#------------------------------------------
-# Load Variables
-#------------------------------------------
-E11 = soln[:,0,:,:]
-E12 = soln[:,1,:,:]
-E13 = soln[:,2,:,:]
-E21 = soln[:,3,:,:]
-E22 = soln[:,4,:,:]
-E23 = soln[:,5,:,:]
-E33 = soln[:,6,:,:]
-Sigma_plus = soln[:,7,:,:]
-Sigma_minus = soln[:,8,:,:]
-Sigma_times = soln[:,9,:,:]
-Sigma2 = soln[:,10,:,:]
-Sigma3 = soln[:,11,:,:]
-Ahat1 = soln[:,12,:,:]
-Ahat2 = soln[:,13,:,:]
-Nhat = soln[:,14,:,:]
-N_plus = soln[:,15,:,:]
-N_times = soln[:,16,:,:]
-T_00_tilde = soln[:,17,:,:]
-T_01_tilde = soln[:,18,:,:]
-T_02_tilde = soln[:,19,:,:]
-T_03_tilde = soln[:,20,:,:]
-alpha = soln[:,21,:,:]
-
-# H value from CMC slicing
-H = np.zeros_like(E11)
-for i in range(np.shape(t)[0]):
-    H[i,:,:] = 1/3*np.exp(-t[i])
-
-
-#--------------------------------------------
-# Plotting Commands
-#-------------------------------------------
-# plt.rcParams.update({"text.usetex": True,
-#     "font.family": "serif",
-#     "font.serif": "Computer Modern",
-#     "savefig.bbox": "tight",
-#     "savefig.format": "pdf"})
-# plt.rc('font', size=15)
-
-
 #-----------------------------------------
 # Compute norms
 #-----------------------------------------
@@ -284,6 +212,82 @@ def computeH3norm(f,dx):
     return l2norm
 
 
+#--------------------------------------------
+# Plotting Commands
+#-------------------------------------------
+plt.rcParams.update({"text.usetex": True,
+    "font.family": "serif",
+    "font.serif": "Computer Modern",
+    "savefig.bbox": "tight",
+    "savefig.format": "pdf"})
+plt.rc('font', size=15)
+
+
+#-------------------------------------------------
+# Load file and plot solution
+#-------------------------------------------------
+
+### Load HDF File
+Output_1 = h5py.File('../HDF_Files/N512_Test.hdf5', 'r')
+
+# Load solution data
+soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
+
+### Load auxiliary variables
+aux = Output_1['Aux'][:]
+K = aux[0]
+n = aux[1]
+
+print(f"K = {K}")
+print(f'n = {n}')
+
+### Load time data and computational coordinates 
+t = Output_1['Time'][:]
+x_coords = Output_1['x_coordinates'][:,:].T
+y_coords = Output_1['y_coordinates'][:,:].T
+
+Nx = np.shape(x_coords)[0]
+Ny = np.shape(x_coords)[1]
+
+
+### Compute spatial step
+dx = np.abs(x_coords[2,1]-x_coords[1,1])
+dy = np.abs(y_coords[1,2]-y_coords[1,1])
+
+print(np.shape(soln))
+        
+#------------------------------------------
+# Load Variables
+#------------------------------------------
+E11 = soln[:,0,:,:]
+E12 = soln[:,1,:,:]
+E13 = soln[:,2,:,:]
+E21 = soln[:,3,:,:]
+E22 = soln[:,4,:,:]
+E23 = soln[:,5,:,:]
+E33 = soln[:,6,:,:]
+Sigma_plus = soln[:,7,:,:]
+Sigma_minus = soln[:,8,:,:]
+Sigma_times = soln[:,9,:,:]
+Sigma2 = soln[:,10,:,:]
+Sigma3 = soln[:,11,:,:]
+Ahat1 = soln[:,12,:,:]
+Ahat2 = soln[:,13,:,:]
+Nhat = soln[:,14,:,:]
+N_plus = soln[:,15,:,:]
+N_times = soln[:,16,:,:]
+T_00_tilde = soln[:,17,:,:]
+T_01_tilde = soln[:,18,:,:]
+T_02_tilde = soln[:,19,:,:]
+T_03_tilde = soln[:,20,:,:]
+alpha = soln[:,21,:,:]
+
+# H value from CMC slicing
+H = np.zeros_like(E11)
+for i in range(np.shape(t)[0]):
+    H[i,:,:] = 1/3*np.exp(-t[i])
+
+
 #------------------------------------------------------
 # Recover Primitive Fluid Variables, Compute T_{AB}
 #------------------------------------------------------
@@ -326,6 +330,15 @@ T_22_tilde = (mu + pressure)*Gamma2*nu2**2 + pressure
 T_23_tilde = (mu + pressure)*Gamma2*nu2*nu3 
 T_33_tilde = (mu + pressure)*Gamma2*nu3**2 + pressure
 
+### Vacuum
+# T_11_tilde = 0*T_00_tilde
+# T_12_tilde = 0*T_00_tilde
+# T_13_tilde = 0*T_00_tilde
+# T_22_tilde = 0*T_00_tilde
+# T_23_tilde = 0*T_00_tilde
+# T_33_tilde = 0*T_00_tilde
+
+
 
 #---------------------------------------------------------
 # Compute Spatial Ricci Scalar and Sigma_{AB}Sigma^{AB}
@@ -335,6 +348,8 @@ Sigma_scalar = 0.5*(6*(Sigma_plus**2 + Sigma_minus**2 \
 
 ricci_scalar_3 = np.zeros_like(soln[:,0,:,:])
 max_frame_comp = np.zeros_like(soln[:,0,:,:])
+max_frame_comp_phys = np.zeros_like(soln[:,0,:,:])
+min_frame_comp_phys = np.zeros_like(soln[:,0,:,:])
 S_11 = np.zeros_like(soln[:,0,:,:])
 S_12 = np.zeros_like(soln[:,0,:,:])
 S_13 = np.zeros_like(soln[:,0,:,:])
@@ -359,6 +374,7 @@ C_H = np.zeros_like(soln[:,0,:,:])
 spatial_det = np.zeros_like(soln[:,0,:,:])
 H_EW_norm = np.zeros_like(soln[:,0,:,:])
 T_00_EW_norm = np.zeros_like(soln[:,0,:,:])
+
 for i in range(np.shape(t)[0]):
 
 
@@ -402,23 +418,23 @@ for i in range(np.shape(t)[0]):
     #------------------------- Electric Weyl Tensor Components -------------------------------
 
 
-    E_11[i,:,:] = -2*H[i,:,:]*Sigma_plus[i,:,:] - (4*Sigma_plus[i,:,:]**2 + 3*Sigma3[i,:,:]**2 + 3*Sigma2[i,:,:]**2 - 2/3*Sigma_scalar[i,:,:])\
+    E_11[i,:,:] = -2*Sigma_plus[i,:,:] - (4*Sigma_plus[i,:,:]**2 + 3*Sigma3[i,:,:]**2 + 3*Sigma2[i,:,:]**2 - 2/3*Sigma_scalar[i,:,:])\
                     + S_11[i,:,:] - 1.5*(2/3*T_11_tilde[i,:,:] - 1/3*T_22_tilde[i,:,:] - 1/3*T_33_tilde[i,:,:])
 
-    E_12[i,:,:] = np.sqrt(3)*H[i,:,:]*Sigma3[i,:,:] - (-2*np.sqrt(3)*Sigma_plus[i,:,:]*Sigma3[i,:,:] \
+    E_12[i,:,:] = np.sqrt(3)*Sigma3[i,:,:] - (-2*np.sqrt(3)*Sigma_plus[i,:,:]*Sigma3[i,:,:] \
                 + np.sqrt(3)*Sigma3[i,:,:]*(Sigma_plus[i,:,:] + np.sqrt(3)*Sigma_minus[i,:,:]) + 3*Sigma2[i,:,:]*Sigma_times[i,:,:]) + S_12[i,:,:] - 1.5*T_12_tilde[i,:,:]
 
-    E_13[i,:,:] = np.sqrt(3)*H[i,:,:]*Sigma2[i,:,:] - ( -2*np.sqrt(3)*Sigma_plus[i,:,:]*Sigma2[i,:,:] + 3*Sigma3[i,:,:]*Sigma_times[i,:,:] \
+    E_13[i,:,:] = np.sqrt(3)*Sigma2[i,:,:] - ( -2*np.sqrt(3)*Sigma_plus[i,:,:]*Sigma2[i,:,:] + 3*Sigma3[i,:,:]*Sigma_times[i,:,:] \
                     +np.sqrt(3)*Sigma2[i,:,:]*(Sigma_plus[i,:,:] - np.sqrt(3)*Sigma_minus[i,:,:])) + S_13[i,:,:] - 1.5*T_13_tilde[i,:,:]
 
-    E_22[i,:,:] = H[i,:,:]*(Sigma_plus[i,:,:] + np.sqrt(3)*Sigma_minus[i,:,:]) - (3*Sigma3[i,:,:]**2 \
+    E_22[i,:,:] = (Sigma_plus[i,:,:] + np.sqrt(3)*Sigma_minus[i,:,:]) - (3*Sigma3[i,:,:]**2 \
                     + (Sigma_plus[i,:,:] + np.sqrt(3)*Sigma_minus[i,:,:])**2 + 3*Sigma_times[i,:,:]**2  -2/3*Sigma_scalar[i,:,:]) \
                     + S_22[i,:,:] - 1.5*(2/3*T_22_tilde[i,:,:] - 1/3*T_11_tilde[i,:,:] - 1/3*T_33_tilde[i,:,:])
 
-    E_23[i,:,:] = np.sqrt(3)*H[i,:,:]*Sigma_times[i,:,:] - (3*Sigma2[i,:,:]*Sigma3[i,:,:] + 2*np.sqrt(3)*Sigma_plus[i,:,:]*Sigma_times[i,:,:])\
+    E_23[i,:,:] = np.sqrt(3)*Sigma_times[i,:,:] - (3*Sigma2[i,:,:]*Sigma3[i,:,:] + 2*np.sqrt(3)*Sigma_plus[i,:,:]*Sigma_times[i,:,:])\
                     +S_23[i,:,:] - 1.5*T_23_tilde[i,:,:]
 
-    E_33[i,:,:] = H[i,:,:]*(Sigma_plus[i,:,:] - np.sqrt(3)*Sigma_minus[i,:,:]) - (3*Sigma2[i,:,:]**2 + 3*Sigma_times[i,:,:]**2 \
+    E_33[i,:,:] = (Sigma_plus[i,:,:] - np.sqrt(3)*Sigma_minus[i,:,:]) - (3*Sigma2[i,:,:]**2 + 3*Sigma_times[i,:,:]**2 \
                    + (Sigma_plus[i,:,:] - np.sqrt(3)*Sigma_minus[i,:,:])**2 - 2/3*Sigma_scalar[i,:,:]) + S_33[i,:,:] \
                     - 1.5*(2/3*T_33_tilde[i,:,:] - 1/3*T_11_tilde[i,:,:] - 1/3*T_22_tilde[i,:,:])
 
@@ -457,9 +473,17 @@ for i in range(np.shape(t)[0]):
                                         np.abs(E21[i,:,:]),np.abs(E22[i,:,:]),np.abs(E23[i,:,:]),\
                                             np.abs(E33[i,:,:])])
 
+    max_frame_comp_phys[i,:,:] = np.maximum.reduce([np.abs(H[i,:,:]*E11[i,:,:]),np.abs(H[i,:,:]*E12[i,:,:]),np.abs(H[i,:,:]*E13[i,:,:]),\
+                                            np.abs(H[i,:,:]*E21[i,:,:]),np.abs(H[i,:,:]*E22[i,:,:]),np.abs(H[i,:,:]*E23[i,:,:]),\
+                                                np.abs(H[i,:,:]*E33[i,:,:])])
+
+    min_frame_comp_phys[i,:,:] = np.minimum.reduce([np.abs(H[i,:,:]*E11[i,:,:]),np.abs(H[i,:,:]*E12[i,:,:]),np.abs(H[i,:,:]*E13[i,:,:]),\
+                                                np.abs(H[i,:,:]*E21[i,:,:]),np.abs(H[i,:,:]*E22[i,:,:]),np.abs(H[i,:,:]*E23[i,:,:]),\
+                                                    np.abs(H[i,:,:]*E33[i,:,:])])
+
      #------------------------- Spatial Determinant \sqrt{h} ------------------------------------------------------
 
-    spatial_det[i,:,:] = 1/((E11[i,:,:]*E22[i,:,:]-E12[i,:,:]*E21[i,:,:])*E33[i,:,:])
+    spatial_det[i,:,:] = 1/(H[i,:,:]**3*(E11[i,:,:]*E22[i,:,:]-E12[i,:,:]*E21[i,:,:])*E33[i,:,:])
 
      #------------------------- Ellis-Wainwright Close to FLRW Scalars (see eqn 2.58) -------------------------------
 
@@ -479,7 +503,21 @@ S_ricci_norm = (S_11**2 + S_22**2 + S_33**2 + 2*S_12**2 + 2*S_13**2 + 2*S_23**2)
 Weyl_C_scalar = 8*(E_weyl_norm - H_weyl_norm)
 Weyl_P_scalar = 16*(E_11*H_11 + 2*E_12*H_12 + 2*E_13*H_13 + E_22*H_22 + 2*E_23*H_23 + E_33*H_33)
 
-kretschmann_scalar_3_normalised = kretschmann_scalar_3
+Kretschmann_Scalar_4D = Weyl_C_scalar + 18.0*(T_00_tilde**2 - 2*T_01_tilde**2 - 2*T_02_tilde**2 - 2*T_03_tilde**2 \
+                                                 + T_11_tilde**2 + 2*T_12_tilde**2 + 2*T_13_tilde**2 + T_22_tilde**2 + 2*T_23_tilde**2 + T_33_tilde**2) \
+                        - 3.0*(-T_00_tilde + T_11_tilde + T_22_tilde + T_33_tilde)**2
+
+R_0A_Contracted = 9.0*(-T_01_tilde**2 - T_02_tilde**2 - T_03_tilde**2)
+R_AB_Contracted = 9.0*(T_11_tilde**2 + T_22_tilde**2 + T_33_tilde**2 + 2.0*(T_12_tilde**2 + T_13_tilde**2 + T_23_tilde**2))
+R_anisotropic_AB = R_AB_Contracted - 3.0*(T_11_tilde + T_22_tilde + T_33_tilde)**2
+
+Weyl_Ricci_Ratio = Weyl_C_scalar/(9.0*(T_00_tilde**2 - 2*T_01_tilde**2 - 2*T_02_tilde**2 - 2*T_03_tilde**2 \
+                                 + T_11_tilde**2 + 2*T_12_tilde**2 + 2*T_13_tilde**2 + T_22_tilde**2 + 2*T_23_tilde**2 + T_33_tilde**2))
+
+Kretschmann_Scalar_4D_Physical = np.zeros_like(Kretschmann_Scalar_4D)
+for i in range(np.shape(t)[0]):
+    Kretschmann_Scalar_4D_Physical[i,:,:] = Kretschmann_Scalar_4D[i,:,:]*H[i,:,:] 
+
 
 # Hamiltonian_hubble = 1 + ricci_scalar_3/(6*H) - T_00/(3*H**2) - Sigma_scalar/H
 
@@ -521,47 +559,56 @@ H1_mu = computeH1norm(mu,dx)
 #     return rf'{coeff:.{decimals}f} \cdot 10^{{{exp}}}'
 
 
-plt.plot(t_var[:],H1_mu,color='tab:blue',label=r'$\|\mu\|_{\dot{H}^{s}}$')
-plt.plot(t_var[:],H1_nu1,color='tab:green',label=r'$\|\nu_{1}\|_{\dot{H}^{s}}$')
-plt.plot(t_var[:],H1_nu2,color='tab:green',label=r'$\|\nu_{2}\|_{\dot{H}^{s}}$')
-# plt.plot(t_var[:],computeH1norm(T_01_tilde,dx),color='tab:red',label=r'$\|T^{00}\|_{\dot{H}^{s}}$')
-# plt.plot(t_var[peaks_mu],H1_mu[peaks_mu],'x',color='tab:orange',label=r'Numerically Computed Peaks')
-# plt.plot(t_var[peaks_nu1],H1_nu1[peaks_nu1],'x',color='tab:orange')#,label=r'Numerically Computed Peaks')
-# plt.plot(t_var,np.exp(a_fit_mu + b_fit_mu*t_var),'-.',color='black',label=f'${sci_latex(np.exp(a_fit_mu))}e^{{{b_fit_mu:.3f} \\cdot t}}$')
-# plt.plot(t_var,np.exp(a_fit_nu1 + b_fit_nu1*t_var),'--',color='black',label=f'${sci_latex(np.exp(a_fit_nu1))}e^{{{b_fit_nu1:.3f} \\cdot t}}$')
-plt.legend()
-plt.yscale('log')
-# # plt.title(f'$N^{{2}}={Nx}^{{2}}, n = {n}, K = {K}$')
-plt.show()
+# plt.plot(t_var[:],H1_mu,color='tab:blue',label=r'$\|\mu\|_{\dot{H}^{1}}$')
+# plt.plot(t_var[:],H1_nu1,color='tab:green',label=r'$\|\nu_{1}\|_{\dot{H}^{1}}$')
+# plt.plot(t_var[:],H1_nu2,color='tab:orange',label=r'$\|\nu_{2}\|_{\dot{H}^{1}}$')
+# # plt.plot(t_var[:],computeH1norm(T_01_tilde,dx),color='tab:red',label=r'$\|T^{00}\|_{\dot{H}^{s}}$')
+# # plt.plot(t_var[peaks_mu],H1_mu[peaks_mu],'x',color='tab:orange',label=r'Numerically Computed Peaks')
+# # plt.plot(t_var[peaks_nu1],H1_nu1[peaks_nu1],'x',color='tab:orange')#,label=r'Numerically Computed Peaks')
+# # plt.plot(t_var,np.exp(a_fit_mu + b_fit_mu*t_var),'-.',color='black',label=f'${sci_latex(np.exp(a_fit_mu))}e^{{{b_fit_mu:.3f} \\cdot t}}$')
+# # plt.plot(t_var,np.exp(a_fit_nu1 + b_fit_nu1*t_var),'--',color='black',label=f'${sci_latex(np.exp(a_fit_nu1))}e^{{{b_fit_nu1:.3f} \\cdot t}}$')
+# plt.legend()
+# plt.yscale('log')
+# plt.grid(alpha=0.8)
+# # # plt.title(f'$N^{{2}}={Nx}^{{2}}, n = {n}, K = {K}$')
+# plt.show()
 
 
     
 # # Compute max over domain
 plt.figure(1)
+plt.grid(alpha=0.8)
 # plt.plot(t_var,np.max(mu,axis=(1,2)),label=r'$\max|\mu|$')
 # plt.plot(t_var,np.max(K*mu**((n+1)/n),axis=(1,2)),label=r'$\max|K\mu^{\frac{n+1}{n}}|$')
 # plt.plot(t_var,np.max(nu_norm,axis=(1,2)),label=r'$\max(\nu_{A}\nu^{A})$')
-# plt.plot(t_var[:],computeH1norm(T_00_tilde,dx),label=r'$\|e_{1}^{1}\|_{\dot{H}^{s}}$')
-# plt.plot(t_var[:],computeH1norm(E22,dx),label=r'$\|e_{2}^{2}\|_{\dot{H}^{s}}$')
-# plt.plot(t_var[:],computeH1norm(E33,dx),label=r'$\|e_{3}^{3}\|_{\dot{H}^{s}}$')
-# plt.plot(t[:],np.min(np.abs(alpha),axis=(1,2))[:],'--',label=r'$\min |\alpha|$')
-plt.plot(t_var[:],np.max(np.abs(Sigma_scalar),axis=(1,2))[:],label=r'$\max |\Sigma_{AB}\Sigma^{AB}|$')
-plt.plot(t_var[:],np.max(np.abs(T_00_tilde),axis=(1,2))[:],label=r'$\max |T_{00}/(3H^2)|$')
+plt.plot(t_var[:],compute_integral_abs(spatial_det,dx),label=r'$\int_{\Sigma_{t}}\sqrt{h} \; dx^{1}dx^{2}$')
+# plt.plot(t_var[:],np.max(np.abs(Sigma_scalar),axis=(1,2))[:],label=r'$\max |\Sigma_{AB}\Sigma^{AB}|$')
+# plt.plot(t_var[:],np.max(np.abs(T_00_tilde),axis=(1,2))[:],label=r'$\max |T_{00}/(3H^2)|$')
 # plt.plot(t_var[:],np.min(np.abs(T_00_tilde),axis=(1,2))[:],label=r'$\min |T_{00}/(3H^2)|$')
-plt.plot(t_var[:],np.max(np.abs(E_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)|$')
-plt.plot(t_var[:],np.max(np.abs(H_weyl_norm),axis=(1,2))[:],label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
-plt.plot(t_var[:],np.max(np.abs(E_weyl_norm - H_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)-H_{AB}H^{AB}/(H^4)|$')
-plt.plot(t_var[:],np.max(np.abs(ricci_scalar_3),axis=(1,2))[:],label=r'$\max |{}^{(3)}R/H^{2}|$')
-plt.plot(t_var[:],np.max(np.abs(Weyl_C_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{C}/H^4|$')
-plt.plot(t_var[:],np.max(np.abs(Weyl_P_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{P}/(H^4)|$')
-plt.plot(t_var[:],np.max(np.abs(kretschmann_scalar_3_normalised),axis=(1,2))[:],label=r'$\max |{}^{(3)}K/H^4|$')
+# plt.plot(t_var[:],np.max(np.abs(E_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)|$')
+# plt.plot(t_var[:],np.max(np.abs(H_weyl_norm),axis=(1,2))[:],label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
+# plt.plot(t_var[:],np.max(np.abs(E_weyl_norm - H_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)-H_{AB}H^{AB}/(H^4)|$')
+# plt.plot(t_var[:],np.max(np.abs(ricci_scalar_3),axis=(1,2))[:],label=r'$\max |{}^{(3)}R/H^{2}|$')
+# plt.plot(t_var[:],np.max(np.abs(Weyl_C_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{C}/H^4|$')
+# plt.plot(t_var[:],np.max(np.abs(Weyl_P_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{P}/(H^4)|$')
+# plt.plot(t_var[:],np.max(np.abs(kretschmann_scalar_3),axis=(1,2))[:],label=r'$\max |{}^{(3)}K/H^4|$')
+# plt.plot(t_var[:],np.max(np.abs(Kretschmann_Scalar_4D),axis=(1,2))[:],'-',label=r'$\max |\mathcal{K}/H^4|$')
+# plt.plot(t_var[:],np.min(np.abs(Kretschmann_Scalar_4D),axis=(1,2))[:],'-',label=r'$\min |\mathcal{K}/H^4|$')
+# plt.plot(t_var[:],np.max(np.abs(Kretschmann_Scalar_4D_Physical),axis=(1,2))[:],'-',label=r'$\max |\mathcal{K}|$')
+# plt.plot(t_var[:],np.min(np.abs(Kretschmann_Scalar_4D_Physical),axis=(1,2))[:],'-.',label=r'$\min |\mathcal{K}|$')
 plt.plot(t_var[:],np.max(max_frame_comp,axis=(1,2))[:],label=r'$\max |E_{A}^{\Omega}|$')
+plt.plot(t_var[:],np.max(max_frame_comp_phys,axis=(1,2))[:],label=r'$\max |e_{A}^{\Omega}|$')
+plt.plot(t_var[:],np.min(min_frame_comp_phys,axis=(1,2))[:],label=r'$\min |e_{A}^{\Omega}|$')
+# plt.plot(t_var[:],np.max(np.abs(R_0A_Contracted),axis=(1,2))[:],label=r'$\max |R_{0A}R^{0A}|$')
+# plt.plot(t_var[:],np.max(np.abs(R_AB_Contracted),axis=(1,2))[:],label=r'$\max |R_{AB}R^{AB}|$')
+# plt.plot(t_var[:],np.max(np.abs(Weyl_Ricci_Ratio),axis=(1,2))[:],label=r'$\max |\mathcal{C}/(R_{ab}R^{ab})|$')
+# plt.plot(t_var[:],np.max(np.abs(R_anisotropic_AB),axis=(1,2))[:],label=r'$\max |R_{AB}R^{AB} - (1/3)R^{2}|$')
 # plt.plot(t[:],np.max(np.abs(spatial_det),axis=(1,2))[:],label=r'$\max |\sqrt{h}|$')
 plt.xlabel(r'$t$')
 plt.yscale('log')
 # plt.ylim([1e-15,10])
 plt.legend()
-plt.title(f"$N^{2}={Nx}^{2}, K={K}, n={n}$")
+# plt.title(f"$N^{2}={Nx}^{2}, K={K}, n={n}$")
 plt.show()
 
 
@@ -749,7 +796,7 @@ i = -1
 # for i in range(0,np.shape(t)[0],2):
 
     
-#         CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],alpha[i,::skip,::skip], cmap=cm.coolwarm)
+#         CS = ax.plot_surface(x_coords[::skip,::skip],y_coords[::skip,::skip],E22[i,::skip,::skip], cmap=cm.coolwarm)
 #         # plt.colorbar()
 #         # ax.set_zlim(-0.1,0.1)
 #         plt.draw()
@@ -807,8 +854,10 @@ i = -1
 # plt.show()
 
 
-# for i in range(10):
-#     plt.plot(t,Sigma_plus[:,32-i,11+i])
+
+# plt.plot(t,np.max(np.abs(nu1[:,:,:]),axis=(1,2)))
+# for i in range(Nx):
+#     plt.plot(t,np.abs(Sigma_plus[:,i,0]))
 # plt.show()
 
 

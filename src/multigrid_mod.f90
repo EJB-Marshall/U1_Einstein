@@ -119,7 +119,7 @@ module multigrid_mod
         implicit none
         integer, intent(in) :: Nx, Ny
         real(dp), intent(in) :: dx, dy
-        real(dp), intent(in) :: A_xx(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A_yy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
+        real(dp), intent(inout) :: A_xx(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A_yy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                                 A_xy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                                 A_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                                 f(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
@@ -127,7 +127,7 @@ module multigrid_mod
         real(dp), intent(inout) :: u(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), res(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         real(dp) :: denom(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), omega, FD_xy_4
         integer :: i, j, it
-        omega = 1.3_dp ! SOR Parameter
+        omega = 1.0_dp ! SOR Parameter
 
 
 
@@ -145,6 +145,7 @@ module multigrid_mod
 
         ! 4th Order FD
         ! denom = -30.0_dp/(12.0_dp*dx**2)*A_xx + -30.0_dp/(12.0_dp*dy**2)*A_yy + A
+
 
         ! Gauss-Seidel/SOR using Finite Difference Stencils
         do it = 1, iter
@@ -228,7 +229,7 @@ module multigrid_mod
         implicit none
         integer, intent(in) :: Nx, Ny, level_max
         real(dp), intent(in) :: dx, dy
-        real(dp), intent(in) :: A_xx(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A_yy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
+        real(dp), intent(inout) :: A_xx(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A_yy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                                 A_xy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                                 A_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                                 f(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
@@ -287,7 +288,7 @@ module multigrid_mod
         implicit none
         integer, intent(in) :: Nx, Ny, level_max
         real(dp), intent(in) :: dx, dy
-        real(dp), intent(in) :: A_xx(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A_yy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
+        real(dp), intent(inout) :: A_xx(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A_yy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                                 A_xy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                                 A_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), A(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                                 f(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)

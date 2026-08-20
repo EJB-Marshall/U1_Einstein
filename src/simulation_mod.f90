@@ -3,7 +3,6 @@ module simulation_mod
     use patch_mod
     use timestepping_mod, only: rk4, rk3, initialise_rk_arrays
     use hdf5_IO_mod
-    use compute_norms_mod
     use diff_op_mod, only: FD3_C4
     implicit none
 
@@ -31,7 +30,7 @@ module simulation_mod
     subroutine evolve_system(this)
         implicit none
         class(simulation), intent(inout) :: this
-        integer :: p, Nx, Ny, Nvar 
+        integer :: p, Nx, Ny, Ngz, Nvar 
         real(dp) :: dt, tsave, CS_max
 
         !# File and Storage Buffer Variables
@@ -118,6 +117,7 @@ module simulation_mod
             !!# Decreasing t
             dt = -min(this%CFL*this%patches%cgrid%dx/CS_max,&
                     this%CFL*this%patches%cgrid%dx)
+
 
             !#  Force code to finish at correct time:
             if (this%t0 + dt < this%tend) then

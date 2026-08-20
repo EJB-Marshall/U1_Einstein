@@ -955,19 +955,19 @@ module einstein_euler_mod
         ! H = 1.0_dp/3.0_dp*exp(-t)
         ! H = 1.0_dp/3.0_dp*exp(-3.0_dp*t/4.0_dp)
         ! H = 1.0_dp/(3.0_dp*t**2)
-        udot1(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e1(alpha) ! e1 function only applies to interior point!
-        udot2(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e2(alpha)
+        ! udot1(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e1(alpha) ! e1 function only applies to interior point!
+        ! udot2(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e2(alpha)
 
-        ! Update Boundaries
-        udot1(Nx+1:Nx+Ngz,:) = udot1(1:Ngz,:)
-        udot1(:,Ny+1:Ny+Ngz) = udot1(:,1:Ngz)
-        udot1(1-Ngz:0,:)     = udot1(Nx-Ngz+1:Nx,:)
-        udot1(:,1-Ngz:0)     = udot1(:,Ny-Ngz+1:Ny)
+        ! ! Update Boundaries
+        ! udot1(Nx+1:Nx+Ngz,:) = udot1(1:Ngz,:)
+        ! udot1(:,Ny+1:Ny+Ngz) = udot1(:,1:Ngz)
+        ! udot1(1-Ngz:0,:)     = udot1(Nx-Ngz+1:Nx,:)
+        ! udot1(:,1-Ngz:0)     = udot1(:,Ny-Ngz+1:Ny)
 
-        udot2(Nx+1:Nx+Ngz,:) = udot2(1:Ngz,:)
-        udot2(:,Ny+1:Ny+Ngz) = udot2(:,1:Ngz)
-        udot2(1-Ngz:0,:)     = udot2(Nx-Ngz+1:Nx,:)
-        udot2(:,1-Ngz:0)     = udot2(:,Ny-Ngz+1:Ny)
+        ! udot2(Nx+1:Nx+Ngz,:) = udot2(1:Ngz,:)
+        ! udot2(:,Ny+1:Ny+Ngz) = udot2(:,1:Ngz)
+        ! udot2(1-Ngz:0,:)     = udot2(Nx-Ngz+1:Nx,:)
+        ! udot2(:,1-Ngz:0)     = udot2(:,Ny-Ngz+1:Ny)
 
         !----------------------------------------
 
@@ -991,12 +991,12 @@ module einstein_euler_mod
         T_23_down = Gamma2*(rho + pressure)*nu2*nu3
         T_33_down = Gamma2*(rho + pressure)*nu3**2 + pressure
 
-        ! T_11 = T_11_down
-        ! T_12 = T_12_down
-        ! T_13 = T_13_down
-        ! T_22 = T_22_down
-        ! T_23 = T_23_down
-        ! T_33 = T_33_down
+        T_11 = T_11_down
+        T_12 = T_12_down
+        T_13 = T_13_down
+        T_22 = T_22_down
+        T_23 = T_23_down
+        T_33 = T_33_down
 
         ! Stress-Energy Components with *only* cosmological constant term
         ! T_00 = lmbda
@@ -1134,11 +1134,11 @@ module einstein_euler_mod
         !---------------- Gauge Sources -----------------------!
 
         ! Constant lapse, no evolution
-        sources(:,:,23) = 0.0_dp
+        ! sources(:,:,23) = 0.0_dp
 
-        sources(:,:,24) = 0.0_dp
+        ! sources(:,:,24) = 0.0_dp
 
-        sources(:,:,25) = 0.0_dp
+        ! sources(:,:,25) = 0.0_dp
 
         ! Standard Harmonic Slicing \box t = 0
         sources(:,:,23) = 3.0_dp*H*alpha 
@@ -1154,7 +1154,7 @@ module einstein_euler_mod
 
         ! Generalised harmonic slicing, \box t = f with zero shift and f = kappa(t)*(alpha-alpha_{0})/alpha^{3} for some  alpha0 >0, kappa(t) <0
         ! alpha0 = 1.0_dp
-        ! kappa = 0.0_dp
+        ! kappa = -5.0_dp
         ! sources(:,:,23) = 3.0_dp*H*alpha + alpha**(-1)*kappa*(alpha-alpha0)
 
         ! sources(:,:,24) = (3.0_dp*alpha**(-3)*alpha0-2.0_dp*kappa*alpha**(-2))*udot1 + 2.0_dp*udot1*(H + alpha**(-2)*kappa*(alpha-alpha0)) + 2.0_dp*sigma_plus*udot1 - (Sqrt3*sigma3 + Omega3)*udot2 &
@@ -1378,17 +1378,17 @@ module einstein_euler_mod
         ! call linear_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
         call WENO5_reconstruct(4,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
 
-        ! call primitive_to_conserved(this,cgrid,prims_plus_x,cons_plus_x)
-        ! call primitive_to_conserved(this,cgrid,prims_minus_x,cons_minus_x)
-        ! call primitive_to_conserved(this,cgrid,prims_plus_y,cons_plus_y)
-        ! call primitive_to_conserved(this,cgrid,prims_minus_y,cons_minus_y)
+        call primitive_to_conserved(this,cgrid,prims_plus_x,cons_plus_x)
+        call primitive_to_conserved(this,cgrid,prims_minus_x,cons_minus_x)
+        call primitive_to_conserved(this,cgrid,prims_plus_y,cons_plus_y)
+        call primitive_to_conserved(this,cgrid,prims_minus_y,cons_minus_y)
 
 
 
         !#---------------------------------------
         !# Gauge Quantities
         !#---------------------------------------
-        ! Omega3 = 0.0_dp
+        Omega3 = 0.0_dp
         ! alpha = 1.0_dp
         ! udot1 = 0.0_dp
         ! udot2 = 0.0_dp
@@ -1405,19 +1405,19 @@ module einstein_euler_mod
         ! H = 1.0_dp/3.0_dp*exp(-t)
         ! H = 1.0_dp/3.0_dp*exp(-3.0_dp*t/4.0_dp)
         ! H = 1.0_dp/(3.0_dp*t**2)
-        udot1(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e1(alpha) ! e1 function only applies to interior point!
-        udot2(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e2(alpha)
+        ! udot1(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e1(alpha) ! e1 function only applies to interior point!
+        ! udot2(1:Nx,1:Ny) = alpha(1:Nx,1:Ny)**(-1)*e2(alpha)
 
         ! Update Boundaries
-        udot1(Nx+1:Nx+Ngz,:) = udot1(1:Ngz,:)
-        udot1(:,Ny+1:Ny+Ngz) = udot1(:,1:Ngz)
-        udot1(1-Ngz:0,:)     = udot1(Nx-Ngz+1:Nx,:)
-        udot1(:,1-Ngz:0)     = udot1(:,Ny-Ngz+1:Ny)
+        ! udot1(Nx+1:Nx+Ngz,:) = udot1(1:Ngz,:)
+        ! udot1(:,Ny+1:Ny+Ngz) = udot1(:,1:Ngz)
+        ! udot1(1-Ngz:0,:)     = udot1(Nx-Ngz+1:Nx,:)
+        ! udot1(:,1-Ngz:0)     = udot1(:,Ny-Ngz+1:Ny)
 
-        udot2(Nx+1:Nx+Ngz,:) = udot2(1:Ngz,:)
-        udot2(:,Ny+1:Ny+Ngz) = udot2(:,1:Ngz)
-        udot2(1-Ngz:0,:)     = udot2(Nx-Ngz+1:Nx,:)
-        udot2(:,1-Ngz:0)     = udot2(:,Ny-Ngz+1:Ny)
+        ! udot2(Nx+1:Nx+Ngz,:) = udot2(1:Ngz,:)
+        ! udot2(:,Ny+1:Ny+Ngz) = udot2(:,1:Ngz)
+        ! udot2(1-Ngz:0,:)     = udot2(Nx-Ngz+1:Nx,:)
+        ! udot2(:,1-Ngz:0)     = udot2(:,Ny-Ngz+1:Ny)
 
 
         !#-------------------------------------------------------
@@ -1478,13 +1478,13 @@ module einstein_euler_mod
         !# Compute Fluid Fluxes
         !#---------------------------------------
 
-        ! call compute_fluid_flux_F1(this,cgrid,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
+        call compute_fluid_flux_F1(this,cgrid,t,grav_plus_x,grav_minus_x,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
 
-        ! call compute_fluid_flux_F2(this,cgrid,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
+        call compute_fluid_flux_F2(this,cgrid,t,grav_plus_y,grav_minus_y,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
 
         
-        ! call local_lax_friedrichs(cgrid,4,flux_F1_plus,flux_F1_minus,cons_plus_x,cons_minus_x,char_speed_x,flux_F1)
-        ! call local_lax_friedrichs(cgrid,4,flux_F2_plus,flux_F2_minus,cons_plus_y,cons_minus_y,char_speed_y,flux_F2)
+        call local_lax_friedrichs(cgrid,4,flux_F1_plus,flux_F1_minus,cons_plus_x,cons_minus_x,char_speed_x,flux_F1)
+        call local_lax_friedrichs(cgrid,4,flux_F2_plus,flux_F2_minus,cons_plus_y,cons_minus_y,char_speed_y,flux_F2)
         
 
         !#---------------------------------------
@@ -1565,34 +1565,34 @@ module einstein_euler_mod
         !---------------- Fluid Variables -----------------------!
 
         ! T^{00}
-        ! dudt(1:Nx,1:Ny,19) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,1) - flux_F2(1:Nx,0:Ny-1,1)) &
-        !                     + alpha(1:Nx,1:Ny)*(T_01(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_02(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,19))
+        dudt(1:Nx,1:Ny,19) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,1) - flux_F2(1:Nx,0:Ny-1,1)) &
+                            + alpha(1:Nx,1:Ny)*(T_01(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_02(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,19))
 
-        ! ! T^{01}
-        ! dudt(1:Nx,1:Ny,20) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,2) - flux_F1(0:Nx-1,1:Ny,2)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,2) - flux_F2(1:Nx,0:Ny-1,2)) &
-        !                     + alpha(1:Nx,1:Ny)*(T_11(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_12(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,20))
+        ! T^{01}
+        dudt(1:Nx,1:Ny,20) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,2) - flux_F1(0:Nx-1,1:Ny,2)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,2) - flux_F2(1:Nx,0:Ny-1,2)) &
+                            + alpha(1:Nx,1:Ny)*(T_11(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_12(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,20))
 
-        ! ! T^{02}
-        ! dudt(1:Nx,1:Ny,21) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,3) - flux_F1(0:Nx-1,1:Ny,3)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,3) - flux_F2(1:Nx,0:Ny-1,3)) &
-        !                     + alpha(1:Nx,1:Ny)*(T_12(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_22(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,21))
+        ! T^{02}
+        dudt(1:Nx,1:Ny,21) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,3) - flux_F1(0:Nx-1,1:Ny,3)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,3) - flux_F2(1:Nx,0:Ny-1,3)) &
+                            + alpha(1:Nx,1:Ny)*(T_12(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_22(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,21))
 
-        ! ! T^{03}
-        ! dudt(1:Nx,1:Ny,22) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,4) - flux_F1(0:Nx-1,1:Ny,4)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,4) - flux_F2(1:Nx,0:Ny-1,4)) &
-        !                     + alpha(1:Nx,1:Ny)*(T_13(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_23(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,22))
+        ! T^{03}
+        dudt(1:Nx,1:Ny,22) = -1.0_dp/dx*(flux_F1(1:Nx,1:Ny,4) - flux_F1(0:Nx-1,1:Ny,4)) -1.0_dp/dy*(flux_F2(1:Nx,1:Ny,4) - flux_F2(1:Nx,0:Ny-1,4)) &
+                            + alpha(1:Nx,1:Ny)*(T_13(1:Nx,1:Ny)*(Dx1(e11) + Dx2(e12)) + T_23(1:Nx,1:Ny)*(Dx1(e21) + Dx2(e22)) + sources(1:Nx,1:Ny,22))
 
 
 
         ! ! T^{00}
-        dudt(1:Nx,1:Ny,19) = -e1(alpha*T_01) - e2(alpha*T_02) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,19)
+        ! dudt(1:Nx,1:Ny,19) = -e1(alpha*T_01) - e2(alpha*T_02) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,19)
 
-        ! T^{01}
-        dudt(1:Nx,1:Ny,20) = -e1(alpha*T_11) - e2(alpha*T_12) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,20)
+        ! ! T^{01}
+        ! dudt(1:Nx,1:Ny,20) = -e1(alpha*T_11) - e2(alpha*T_12) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,20)
 
-        ! T^{02}
-        dudt(1:Nx,1:Ny,21) = -e1(alpha*T_12) - e2(alpha*T_22) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,21)
+        ! ! T^{02}
+        ! dudt(1:Nx,1:Ny,21) = -e1(alpha*T_12) - e2(alpha*T_22) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,21)
 
-        ! T^{03}
-        dudt(1:Nx,1:Ny,22) = -e1(alpha*T_13) - e2(alpha*T_23) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,22)
+        ! ! T^{03}
+        ! dudt(1:Nx,1:Ny,22) = -e1(alpha*T_13) - e2(alpha*T_23) + alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,22)
 
 
         ! --------- Vacuum Test ---------
@@ -1614,11 +1614,11 @@ module einstein_euler_mod
         ! Generalised Harmonic Slicing  
         dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
 
-        ! dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
-        !                     + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
+        dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
+                            + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
 
-        ! dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
-        !                     + 1.0_dp/TwoSqrt3*e2(sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
+        dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*alpha(1:Nx,1:Ny)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
+                            + 1.0_dp/TwoSqrt3*e2(sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
 
 
         ! Bona-Maso Type Slicing w/ f(alpha) = e^{-\alpha}
@@ -1634,10 +1634,10 @@ module einstein_euler_mod
         ! Bona-Maso Type Slicing w/ f(alpha) = e^{-\alpha}/alpha
         ! dudt(1:Nx,1:Ny,23) = alpha(1:Nx,1:Ny)*sources(1:Nx,1:Ny,23)
 
-        ! dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*exp(-alpha)*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
+        ! dudt(1:Nx,1:Ny,24) = 9.0_dp/2.0_dp*exp(-alpha(1:Nx,1:Ny))*(1.0_dp/3.0_dp*e1(H) - 1.0_dp/3.0_dp*e1(sigma_plus) + 1.0_dp/TwoSqrt3*e2(sigma3))  &
         !                     + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,24))
 
-        ! dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*exp(-alpha)*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
+        ! dudt(1:Nx,1:Ny,25) = 9.0_dp/2.0_dp*exp(-alpha(1:Nx,1:Ny))*(1.0_dp/3.0_dp*e2(H) + 1.0_dp/TwoSqrt3*e1(sigma3) + 1.0_dp/6.0_dp*e2(sigma_plus) &
         !                     + 1.0_dp/TwoSqrt3*e2(sigma_minus)) + alpha(1:Nx,1:Ny)*(sources(1:Nx,1:Ny,25))
 
 

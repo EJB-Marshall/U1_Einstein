@@ -178,7 +178,7 @@ module timestepping_mod
                         
 
         ! Apply Kreiss-Oliger Dissipation Filter
-        ! do k = 1, 21
+        ! do k = 1, 25
         !     ! if ((k >18) .and. (k < 23)) cycle ! Skip variables updated with LLF
         !     ! if ((k >22)) cycle ! Skip gauge variables
         !     y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
@@ -203,11 +203,13 @@ module timestepping_mod
         real(dp) :: t0
         real(dp) :: nu1, nu2, nu3, nu_norm, factor, eps_diss
         integer :: i, j, k
+        real(dp), allocatable :: lapse_tmp(:,:)
         eps_diss = 0.5_dp
 
 
         t0 = patches%tl_current%t
         y0(:,:,:) = patches%tl_current%soln
+        allocate(lapse_tmp(1-patches%cgrid%Ngz:patches%cgrid%Nx+patches%cgrid%Ngz,1-patches%cgrid%Ngz:patches%cgrid%Ny+patches%cgrid%Ngz))
 
 
        call patches%system%apply_BCs(patches%cgrid,y0)
@@ -215,6 +217,7 @@ module timestepping_mod
         ! Step 1
         call patches%system%compute_rhs(t0,y0(:,:,:),patches%cgrid,k1(:,:,:))
         y1(:,:,:) = y0(:,:,:) + dt*k1(:,:,:)
+        lapse_tmp = patches%system%lapse
 
        call patches%system%apply_BCs(patches%cgrid,y1)
 
@@ -305,7 +308,8 @@ module timestepping_mod
         !     y0(:,:,k) = y0(:,:,k) + KO_Diss_Filter(y0(:,:,k),eps_diss)
         ! end do
 
-
+        ! Save lapse from elliptic eqn if necessary:
+        y0(:,:,patches%system%Nvar) = lapse_tmp
         
         ! Update current timelevel array
         patches%tl_current%soln = y0(:,:,:)

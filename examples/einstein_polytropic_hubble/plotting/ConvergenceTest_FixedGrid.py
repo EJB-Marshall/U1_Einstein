@@ -400,13 +400,14 @@ dx_list = []
 N_list = []
 
 
-file_names = ['N64_Test.hdf5','N128_Test.hdf5','N256_Test.hdf5','N512_Test.hdf5']
+# file_names = ['N64_Test.hdf5','N128_Test.hdf5','N256_Test.hdf5','N512_Test.hdf5']
+file_names = ['ConvergenceTest_N64_K0p2_nparam10p0.hdf5','ConvergenceTest_N128_K0p2_nparam10p0.hdf5','ConvergenceTest_N256_K0p2_nparam10p0.hdf5','ConvergenceTest_N512_K0p2_nparam10p0.hdf5']
 
 for k in range(len(file_names)):
     Output = h5py.File('../HDF_Files/'+file_names[k], 'r')
 
-    time = 139
-    Var = 17
+    time = 112
+    Var = 0
 
     # Load solution data
     soln = Output['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -434,8 +435,8 @@ for k in range(len(file_names)):
     C_M1, C_M2, C_M3, C_H, C1_112, C1_122,\
           C1_132, C1_133, C1_233, C4, C_H_T1, \
     C_H_T2, C_H_T3, C_H_T4, C_H_T5, C_H_T6 = constraint_eval(soln,K,dx,t)
-    # l2norm = computel2norm(C_H,dx)
-    l2norm = compute_integral_abs(C4,dx)
+    l2norm = computel2norm(C_H,dx)
+    # l2norm = compute_integral_abs(C4,dx)
 
     # plt.plot(t,np.max(np.abs(C_H),axis=(1,2)),label = 'max|C_H|')
     # plt.plot(t,np.max(np.abs(C_H_T1),axis=(1,2)),label = 'max|C_H_T1|')
@@ -477,14 +478,14 @@ plt.rc('font', size=16)
 
 
 plt.figure(1)
+plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$64$')
+plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$128$')
+plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$256$')
+plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$512$')
 # plt.plot(t_list[0],np.log2(norm_list[0]),label=r'$64$')
 # plt.plot(t_list[1],np.log2(norm_list[1]),label=r'$128$')
 # plt.plot(t_list[2],np.log2(norm_list[2]),label=r'$256$')
 # plt.plot(t_list[3],np.log2(norm_list[3]),label=r'$512$')
-plt.plot(t_list[0],norm_list[0],label=r'$64$')
-plt.plot(t_list[1],norm_list[1],label=r'$128$')
-plt.plot(t_list[2],norm_list[2],label=r'$256$')
-plt.plot(t_list[3],norm_list[3],label=r'$512$')
 # plt.plot(t_list[5],np.log2(norm_list[5]),label=r'$6400$')
 # plt.plot(t_list[3],np.max(np.log(np.abs(E11)),axis=1),label='E11')
 # plt.plot(t_list[3],np.max(tau_log,axis=1),label='T^00')
@@ -492,7 +493,7 @@ plt.plot(t_list[3],norm_list[3],label=r'$512$')
 plt.xlabel(r'$t$')
 # plt.ylabel(r'$\log_{2}\|C_{H}\|_{2}$')
 plt.ylabel(r'$| C_{4}|$')
-plt.ylim(-1e-14,1e-14)
+# plt.ylim(-1e-14,1e-14)
 # plt.yscale('log')
 plt.legend()
 # plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)

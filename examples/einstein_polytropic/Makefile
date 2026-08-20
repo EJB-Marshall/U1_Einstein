@@ -1,6 +1,10 @@
 FC = gfortran
-# FFLAGS = -Wall -Wextra -O0 -fbounds-check -fopenmp #-g
-FFLAGS = -Wall -Wextra -O3 -march=native -ffast-math -fopenmp #-g # Optimisations to improve speed
+# FFLAGS = -Wall -Wextra -Wuninitialized -O0 -fbounds-check -I/opt/homebrew/include -fopenmp -g 
+# 		 -finit-real=snan -ffpe-trap=invalid,zero,overflow \
+#          -fbacktrace
+ FFLAGS = -Wall -Wextra -Wuninitialized -O3 -march=native -I/opt/homebrew/include -fopenmp #-g \
+# 		 -finit-real=snan -ffpe-trap=invalid,zero,overflow \
+#          -fbacktrace
 SRC_DIR = ../../src
 LIB_DIR = ../../src
 LIB_NAME = libCS_modules.a
