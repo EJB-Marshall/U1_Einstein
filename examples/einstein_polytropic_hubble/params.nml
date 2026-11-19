@@ -1,16 +1,16 @@
 &Grid_Params
-Nx = 256
-Ny = 256
+Nx = 128
+Ny = 128
 Ngz = 3
 /
 
 &Sim_Params
 t0 = 0.000000000000000e+00
-tend = -2.500000000000000e+01
-filename = 'Test_N256_K0p70_nparam5p000e+00_eps1e-2.hdf5'
+tend = 1.500000000000000e+01
+filename = 'FutureTest_n5p0_K0p2_N128_eps1e-2.hdf5'
 /
 &Aux_Params
-aux1 = 7.000000000000000e-01
+aux1 = 2.000000000000000e-01
 aux2 = 5.000000000000000e+00
 aux3 = 0.000000000000000e+00
 /

@@ -241,12 +241,18 @@ module multigrid_mod
                                 A_xy_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz), A_x_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz), &
                                 A_y_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz), A_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz), &
                                 f_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz)
+        real(dp) :: c_shift
 
         ! If on coarsest level (level_max), solve problem "exactly" 
         ! Following Pretorius' thesis, we will just use relaxation methods with a higher iteration count to get a good approximation
         if (level == level_max) then
 
             call gauss_seidel_relax(Nx,Ny,dx,dy,A_xx,A_yy,A_xy,A_x,A_y,A,f,50,u,res) ! 100 iterations for coarsest problem
+            ! Constant-mode correction: derivative terms annihilate constants, so
+            ! L(u - c) = L u - A c. Choose c so the mean residual vanishes.
+            c_shift = sum(res(1:Nx,1:Ny))/sum(A(1:Nx,1:Ny))
+            u = u - c_shift
+            res(1:Nx,1:Ny) = res(1:Nx,1:Ny) - A(1:Nx,1:Ny)*c_shift
             return
         end if 
 
@@ -301,11 +307,12 @@ module multigrid_mod
                                 A_y_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz), A_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz), &
                                 f_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz)
         
-        real(dp) :: u_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz)
-        real(dp) :: tol
+        real(dp) :: u_coarse(1-Ngz:Nx/2+Ngz,1-Ngz:Ny/2+Ngz), u_old(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
+        real(dp) :: tol, tol_iter
         integer :: iter, iter_max 
 
         tol = 1e-9_dp ! Residual Tolerance
+        tol_iter = 1e-12_dp ! Tolerance for 
         iter = 0 ! Initial iterations
         iter_max = 1000
 
@@ -352,6 +359,8 @@ module multigrid_mod
             do while (iter < iter_max)
                 iter = iter + 1
 
+
+                u_old = u
                 call v_cycle(Nx,Ny,dx,dy,level_max,A_xx,A_yy,A_xy,A_x,A_y,A,f,level,u,res)
                 ! print *, "The residual on level 1 at iteration", iter, " is ",  maxval(abs(res(1:Nx,1:Ny)))
 
@@ -362,9 +371,16 @@ module multigrid_mod
                     return
                 end if
 
+                ! Check if the solution changes by less than tol_iter*u from previous iteration
+                if (maxval(abs(u(1:Nx,1:Ny)-u_old(1:Nx,1:Ny)))<tol_iter*maxval(abs(u(1:Nx,1:Ny)))) then
+                    ! print *, "Iteration tol"
+                    ! print *, iter
+                    return
+                end if
+
 
                 if (iter == iter_max) then
-                    print *, "Max Iterations of V-Cycle reached with reaching residual tolerance!"
+                    print *, "Max Iterations of V-Cycle reached without reaching residual tolerance!"
                     print *, "Final residual error was ", maxval(abs(res(1:Nx,1:Ny)))
                     return
                 end if

@@ -215,12 +215,12 @@ def computeH3norm(f,dx):
 #--------------------------------------------
 # Plotting Commands
 #-------------------------------------------
-    # plt.rcParams.update({"text.usetex": True,
-    #     "font.family": "serif",
-    #     "font.serif": "Computer Modern",
-    #     "savefig.bbox": "tight",
-    #     "savefig.format": "pdf"})
-    # plt.rc('font', size=15)
+plt.rcParams.update({"text.usetex": True,
+    "font.family": "serif",
+    "font.serif": "Computer Modern",
+    "savefig.bbox": "tight",
+    "savefig.format": "pdf"})
+plt.rc('font', size=15)
 
 
 
@@ -228,13 +228,13 @@ def computeH3norm(f,dx):
 # Load Files
 #-------------------------------------------
 
-files = ['Test_N64_K0p2_nparam1p0_eps1e-2.hdf5','Test_N64_K0p2_nparam2p0_eps1e-2.hdf5','Test_N64_K0p2_nparam3p0_eps1e-2.hdf5','Test_N64_K0p2_nparam4p0_eps1e-2.hdf5',\
-        'Test_N64_K0p2_nparam5p0_eps1e-2.hdf5','Test_N64_K0p2_nparam6p0_eps1e-2.hdf5','Test_N64_K0p2_nparam7p0_eps1e-2.hdf5','Test_N64_K0p2_nparam8p0_eps1e-2.hdf5',\
-        'Test_N64_K0p2_nparam9p0_eps1e-2.hdf5','Test_N64_K0p2_nparam10p0_eps1e-2.hdf5']
+files = ['Test_N256_K0p20_nparam1p000e+00_eps1e-2.hdf5','Test_N256_K0p20_nparam2p000e+00_eps1e-2.hdf5','Test_N256_K0p20_nparam3p000e+00_eps1e-2.hdf5','Test_N256_K0p20_nparam4p000e+00_eps1e-2.hdf5',\
+        'Test_N256_K0p20_nparam5p000e+00_eps1e-2.hdf5','Test_N256_K0p20_nparam6p000e+00_eps1e-2.hdf5','Test_N256_K0p20_nparam7p000e+00_eps1e-2.hdf5','Test_N256_K0p20_nparam8p000e+00_eps1e-2.hdf5',\
+        'Test_N256_K0p20_nparam9p000e+00_eps1e-2.hdf5','Test_N256_K0p20_nparam1p000e+01_eps1e-2.hdf5']
 
-# files = ['Test_N64_K0p05_nparam5p0_eps1e-2.hdf5','Test_N64_K0p1_nparam5p0_eps1e-2.hdf5','Test_N64_K0p2_nparam5p0_eps1e-2.hdf5','Test_N64_K0p3_nparam5p0_eps1e-2.hdf5',\
-#         'Test_N64_K0p4_nparam5p0_eps1e-2.hdf5','Test_N64_K0p5_nparam5p0_eps1e-2.hdf5','Test_N64_K0p6_nparam5p0_eps1e-2.hdf5','Test_N64_K0p7_nparam5p0_eps1e-2.hdf5',\
-#         'Test_N64_K0p8_nparam5p0_eps1e-2.hdf5','Test_N64_K0p9_nparam5p0_eps1e-2.hdf5']
+# files = ['Test_N256_K0p05_nparam5p000e+00_eps1e-2.hdf5','Test_N256_K0p10_nparam5p000e+00_eps1e-2.hdf5','Test_N256_K0p20_nparam5p000e+00_eps1e-2.hdf5','Test_N256_K0p30_nparam5p000e+00_eps1e-2.hdf5',\
+#         'Test_N256_K0p40_nparam5p000e+00_eps1e-2.hdf5','Test_N256_K0p50_nparam5p000e+00_eps1e-2.hdf5','Test_N256_K0p60_nparam5p000e+00_eps1e-2.hdf5','Test_N256_K0p70_nparam5p000e+00_eps1e-2.hdf5',\
+#         'Test_N256_K0p80_nparam5p000e+00_eps1e-2.hdf5','Test_N256_K0p90_nparam5p000e+00_eps1e-2.hdf5']
 for file in files:
 
     ### Load HDF File
@@ -352,8 +352,8 @@ for file in files:
     #---------------------------------------------------------
     # Compute Spatial Ricci Scalar and Sigma_{AB}Sigma^{AB}
     #--------------------------------------------------------
-    Sigma_scalar = 0.5*(6*(Sigma_plus**2 + Sigma_minus**2 \
-                    + Sigma_times**2 + Sigma2**2 + Sigma3**2)) 
+    Sigma_scalar = 6*(Sigma_plus**2 + Sigma_minus**2 \
+                    + Sigma_times**2 + Sigma2**2 + Sigma3**2)
 
     ricci_scalar_3 = np.zeros_like(soln[:,0,:,:])
     max_frame_comp = np.zeros_like(soln[:,0,:,:])
@@ -535,10 +535,15 @@ for file in files:
     t_var = t
 
 
-    # plt.plot(t,np.max(np.abs(Weyl_C_scalar),axis=(1,2)),label=f'$n=${n}',color = plt.cm.viridis(n/10))
-    plt.plot(t,np.max(np.abs(max_frame_comp),axis=(1,2)),label=f'$n=${n}',color = plt.cm.viridis(n/10))
+    # plt.plot(t,np.max(np.abs(Sigma_scalar),axis=(1,2)),label=f'$n=$ {n}',color = plt.cm.viridis(n/10))
+    # plt.plot(t,np.max(np.abs(max_frame_comp),axis=(1,2)),label=f'$n=$ {n}',color = plt.cm.viridis(n/10))
+    plt.plot(t,np.max(np.abs(Weyl_Ricci_Ratio),axis=(1,2)),label=f'$n=$ {n}',color = plt.cm.viridis(n/10))
 
+# plt.ylabel(r'$\max|\Sigma_{AB}\Sigma^{AB}|$')
+# plt.ylabel(r'$\max|E^{\Omega}_{A}|$')
+plt.ylabel(r'$\max|\frac{\mathcal{C}}{R_{ab}R^{ab}}|$')
+plt.xlabel(r'$t$')
 plt.grid(alpha=0.8)
 plt.yscale('log')
-plt.legend()   
+# plt.legend(loc='center left', bbox_to_anchor=(1, 0.5))   
 plt.show()

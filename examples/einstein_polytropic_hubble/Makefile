@@ -1,6 +1,6 @@
 FC = gfortran
 # FFLAGS = -Wall -Wextra -O1 -fbounds-check -fopenmp #-g
-FFLAGS = -Wall -Wextra -O3 -march=native -ffast-math -fopenmp #-g # Optimisations to improve speed
+FFLAGS = -Wall -Wextra -O3 -march=native -fopenmp #-g # Optimisations to improve speed
 SRC_DIR = ../../src
 LIB_DIR = ../../src
 LIB_NAME = libCS_modules.a

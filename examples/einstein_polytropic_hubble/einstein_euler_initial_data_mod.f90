@@ -67,7 +67,8 @@ module einstein_euler_initial_data_mod
         rho = 3.0_dp*H**2 + eps*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
         T_00 = rho
         Z_plus = b1
-        Z_minus = b2*sin(patches%cgrid%coordinates_x)
+        Z_minus = b2*sin(patches%cgrid%coordinates_x) 
+        ! Z_minus = b2*sin(patches%cgrid%coordinates_x) + b2*sin(patches%cgrid%coordinates_y) ! Non-zero tilt ID
         Z_2 = b3*sin(patches%cgrid%coordinates_y)
         ! Z_plus = 0.0_dp
         ! Z_minus = 0.0_dp
@@ -87,6 +88,46 @@ module einstein_euler_initial_data_mod
         T_01 = 0.0_dp
         T_02 = 0.0_dp
         T_03 = 0.0_dp
+
+
+        !------------------- Gaussian Density Perturbation -----------------------
+        ! H = a1
+        ! H = 1.0_dp/3.0_dp*exp(-t0) ! CMC Slicing 3*H = exp(-t)
+        ! ! H = 1.0_dp/(3.0_dp*t0) ! CMC Slicing 3*H = 1/t
+        ! ! rho = 3.0_dp*a1**2 + b1*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
+        ! ! rho = 3.0_dp*H**2 + eps*sin(patches%cgrid%coordinates_x)*sin(patches%cgrid%coordinates_y) 
+        ! !### Load rho from text file:
+        ! open(unit=2,file="rho_init.bin",access="stream",status="old",action="read")
+        ! read(2) rho(1:Nx,1:Ny)
+        ! close(2)
+        ! ! Update ghost points for rho
+        ! rho(Nx+1:Nx+Ngz,:) = rho(1:Ngz,:)
+        ! rho(:,Ny+1:Ny+Ngz) = rho(:,1:Ngz)
+        ! rho(1-Ngz:0,:)     = rho(Nx-Ngz+1:Nx,:)
+        ! rho(:,1-Ngz:0)     = rho(:,Ny-Ngz+1:Ny)
+        ! T_00 = rho
+        ! Z_plus = b1
+        ! Z_minus = b2*sin(patches%cgrid%coordinates_x) 
+        ! ! Z_minus = b2*sin(patches%cgrid%coordinates_x) + b2*sin(patches%cgrid%coordinates_y) ! Non-zero tilt ID
+        ! Z_2 = b3*sin(patches%cgrid%coordinates_y)
+        ! ! Z_plus = 0.0_dp
+        ! ! Z_minus = 0.0_dp
+        ! ! Z_2 = 0.0_dp
+        ! Z_3 = 0.0_dp
+        ! sigma_plus = 0.0_dp
+        ! sigma_minus = 0.0_dp
+        ! sigma_times = 0.0_dp
+        ! sigma2 = 0.0_dp
+        ! sigma3 = 0.0_dp
+        ! nhat = 0.0_dp
+        ! n_plus = 0.0_dp
+        ! n_times = 0.0_dp
+        ! nu1 = 0.0_dp
+        ! nu2 = 0.0_dp
+        ! nu3 = 0.0_dp
+        ! T_01 = 0.0_dp
+        ! T_02 = 0.0_dp
+        ! T_03 = 0.0_dp
 
 
         !----------- Vacuum Test Initial Data -------------
@@ -350,7 +391,7 @@ module einstein_euler_initial_data_mod
         ! zeta = 0.0_dp
 
         ! Compute *Physical* Fluid Variable:
-        rho = psi**(-6)*T_00 ! For conformally re-scaled initial matter distribution
+        ! rho = psi**(-6)*T_00 ! For conformally re-scaled initial matter distribution
         T_00 = psi**(-6)*T_00
         nu_norm = nu1**2 + nu2**2 + nu3**2
         Gamma2 = 1.0_dp/(1.0_dp - nu_norm)
@@ -358,6 +399,9 @@ module einstein_euler_initial_data_mod
         T_01 = Gamma2*(rho + pressure)*nu1
         T_02 = Gamma2*(rho + pressure)*nu2
         T_03 = Gamma2*(rho + pressure)*nu3
+
+        ! Non-zero tilt example ID:
+        ! T_02 = -psi**(-8)*sqrt(3.0_dp)*eps*cos(patches%cgrid%coordinates_y) ! Minus sign since the constraint uses T_{02} but we evolve T^{02}
 
 
         ! Set initial gauge values:

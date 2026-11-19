@@ -623,7 +623,7 @@ module einstein_euler_mod
 
         ! lapse = 1.0_dp
         lapse = this%lapse
-        call full_multigrid(Nx,Ny,dx,dy,4,A_xx,A_yy,A_xy,A_x,A_y,A,f,1,lapse,res)
+        call full_multigrid(Nx,Ny,dx,dy,5,A_xx,A_yy,A_xy,A_x,A_y,A,f,1,lapse,res)
 
         ! Update system's lapse variable
         this%lapse = lapse
@@ -1499,6 +1499,8 @@ module einstein_euler_mod
         ! Initialise time derivative
         dudt(:,:,:) = 0.0_dp
 
+        this%H = 1.0_dp/3.0_dp*exp(-t) ! 3*H = exp(-t)
+
         ! Assign solution variables
         E11 = u(:,:,1)
         E12 = u(:,:,2)
@@ -1555,7 +1557,6 @@ module einstein_euler_mod
 
         !------- CMC Slicing -------
 
-        this%H = 1.0_dp/3.0_dp*exp(-t) ! 3*H = exp(-t)
 
         call compute_CMC_lapse(this,t,cgrid,u,prims,alpha)
         this%lapse = alpha

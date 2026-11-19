@@ -53,7 +53,7 @@ module timestepping_mod
 
         t0 = patches%tl_current%t
         y0(:,:,:) = patches%tl_current%soln
-        ! allocate(lapse_tmp(1-patches%cgrid%Ngz:patches%cgrid%Nx+patches%cgrid%Ngz,1-patches%cgrid%Ngz:patches%cgrid%Ny+patches%cgrid%Ngz))
+        allocate(lapse_tmp(1-patches%cgrid%Ngz:patches%cgrid%Nx+patches%cgrid%Ngz,1-patches%cgrid%Ngz:patches%cgrid%Ny+patches%cgrid%Ngz))
 
         call patches%system%apply_BCs(patches%cgrid,y0)
 
@@ -61,7 +61,7 @@ module timestepping_mod
         ! Step 1
         call patches%system%compute_rhs(t0,y0(:,:,:),patches%cgrid,k1(:,:,:))
         y1(:,:,:) = y0(:,:,:) + 0.5_dp*dt*k1(:,:,:)
-        ! lapse_tmp = patches%system%lapse
+        lapse_tmp = patches%system%lapse
 
         
         call patches%system%apply_BCs(patches%cgrid,y1)
@@ -185,7 +185,7 @@ module timestepping_mod
         ! end do
 
         ! Save lapse from elliptic eqn if necessary:
-        ! y0(:,:,patches%system%Nvar) = lapse_tmp
+        y0(:,:,patches%system%Nvar) = lapse_tmp
         
         ! Update current timelevel array
         patches%tl_current%soln = y0(:,:,:)
