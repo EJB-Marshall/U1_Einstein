@@ -1,5 +1,6 @@
 FC = gfortran
-FFLAGS = -Wall -Wextra -O3 -fbounds-check -I/opt/homebrew/include -fopenmp 
+# FFLAGS = -Wall -Wextra -O3 -fbounds-check -I/opt/homebrew/include -fopenmp 
+FFLAGS = -Wall -Wextra -O3 -I/opt/homebrew/include -fopenmp 
 SRC_DIR = ../../../src
 LIB_DIR = ../../../src
 LIB_NAME = libCS_modules.a

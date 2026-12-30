@@ -215,12 +215,12 @@ def computeH3norm(f,dx):
 #--------------------------------------------
 # Plotting Commands
 #-------------------------------------------
-plt.rcParams.update({"text.usetex": True,
-    "font.family": "serif",
-    "font.serif": "Computer Modern",
-    "savefig.bbox": "tight",
-    "savefig.format": "pdf"})
-plt.rc('font', size=15)
+# plt.rcParams.update({"text.usetex": True,
+#     "font.family": "serif",
+#     "font.serif": "Computer Modern",
+#     "savefig.bbox": "tight",
+#     "savefig.format": "pdf"})
+# plt.rc('font', size=15)
 
 
 #-------------------------------------------------
@@ -228,7 +228,7 @@ plt.rc('font', size=15)
 #-------------------------------------------------
 
 ### Load HDF File
-Output_1 = h5py.File('../HDF_Files/FutureTest_n5p0_K0p2_N128_eps1e-2.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/Dust_Test_N256_K0p0_eps1e-2.hdf5', 'r')
 
 # Load solution data
 soln = Output_1['Patch_1/Solution_Array'][:,:,:,:].transpose(0, 1, 3, 2)
@@ -320,10 +320,10 @@ for i in range(np.shape(t)[0]):
     mu[i,:] = (T_00_tilde[i,:,:] +p*(1-Gamma2[i,:,:]))/Gamma2[i,:,:]
 
 
-    p_init = K*(3*H[i,:,:]**2)*(1/n)*mu[i,:]**((n+1)/n)
+    p_init = K*(3*H[i,:,:]**2)**(1/n)*mu[i,:]**((n+1)/n)
 
 nu_norm = nu1**2 + nu2**2 + nu3**2
-pressure = K**(3*H**2)**(1/n)*mu**((n+1)/n)
+pressure = K*(3*H**2)**(1/n)*mu**((n+1)/n)
 T_11_tilde = (mu + pressure)*Gamma2*nu1**2 + pressure
 T_12_tilde = (mu + pressure)*Gamma2*nu1*nu2
 T_13_tilde = (mu + pressure)*Gamma2*nu1*nu3 
@@ -376,8 +376,26 @@ spatial_det = np.zeros_like(soln[:,0,:,:])
 H_EW_norm = np.zeros_like(soln[:,0,:,:])
 T_00_EW_norm = np.zeros_like(soln[:,0,:,:])
 udot_norm = np.zeros_like(soln[:,0,:,:])
+density_grad = np.zeros_like(soln[:,0,:,:])
+
 
 for i in range(np.shape(t)[0]):
+
+    #------------------------- Spatial Determinant \sqrt{h} ------------------------------------------------------
+    
+    spatial_det[i,:,:] = 1/(H[i,:,:]**3*(E11[i,:,:]*E22[i,:,:]-E12[i,:,:]*E21[i,:,:])*E33[i,:,:])
+
+    #--------------------------- Density Gradient + contrast -------------------------------
+
+    ### T_00 Density Gradient
+    # DG_1 = Dx(zeta[i,:,:],dx,1)
+    # DG_2 = Dx(zeta[i,:,:],dx,2)
+
+    ### rho Density Gradient
+    DG_1 = Dx(mu[i,:,:],dx,1)/mu[i,:,:]
+    DG_2 = Dx(mu[i,:,:],dx,2)/mu[i,:,:]
+
+    density_grad[i,:,:] = np.sqrt(DG_1**2 + DG_2**2)
 
 
     #------------------------- Spatial Curvature Components -------------------------------
@@ -420,7 +438,7 @@ for i in range(np.shape(t)[0]):
     #------------------------- Electric Weyl Tensor Components -------------------------------
 
 
-    E_11[i,:,:] = -2*Sigma_plus[i,:,:] - (4*Sigma_plus[i,:,:]**2 + 3*Sigma3[i,:,:]**2 + 3*Sigma2[i,:,:]**2 - 2/3*Sigma_scalar[i,:,:])\
+    E_11[i,:,:] = -2*Sigma_plus[i,:,:] - (4*Sigma_plus[i,:,:]**2 + 3*Sigma3[i,:,:]**2 + 3*Sigma2[i,:,:]**2 - 1/3*Sigma_scalar[i,:,:])\
                     + S_11[i,:,:] - 1.5*(2/3*T_11_tilde[i,:,:] - 1/3*T_22_tilde[i,:,:] - 1/3*T_33_tilde[i,:,:])
 
     E_12[i,:,:] = np.sqrt(3)*Sigma3[i,:,:] - (-2*np.sqrt(3)*Sigma_plus[i,:,:]*Sigma3[i,:,:] \
@@ -430,14 +448,14 @@ for i in range(np.shape(t)[0]):
                     +np.sqrt(3)*Sigma2[i,:,:]*(Sigma_plus[i,:,:] - np.sqrt(3)*Sigma_minus[i,:,:])) + S_13[i,:,:] - 1.5*T_13_tilde[i,:,:]
 
     E_22[i,:,:] = (Sigma_plus[i,:,:] + np.sqrt(3)*Sigma_minus[i,:,:]) - (3*Sigma3[i,:,:]**2 \
-                    + (Sigma_plus[i,:,:] + np.sqrt(3)*Sigma_minus[i,:,:])**2 + 3*Sigma_times[i,:,:]**2  -2/3*Sigma_scalar[i,:,:]) \
+                    + (Sigma_plus[i,:,:] + np.sqrt(3)*Sigma_minus[i,:,:])**2 + 3*Sigma_times[i,:,:]**2  -1/3*Sigma_scalar[i,:,:]) \
                     + S_22[i,:,:] - 1.5*(2/3*T_22_tilde[i,:,:] - 1/3*T_11_tilde[i,:,:] - 1/3*T_33_tilde[i,:,:])
 
     E_23[i,:,:] = np.sqrt(3)*Sigma_times[i,:,:] - (3*Sigma2[i,:,:]*Sigma3[i,:,:] + 2*np.sqrt(3)*Sigma_plus[i,:,:]*Sigma_times[i,:,:])\
                     +S_23[i,:,:] - 1.5*T_23_tilde[i,:,:]
 
     E_33[i,:,:] = (Sigma_plus[i,:,:] - np.sqrt(3)*Sigma_minus[i,:,:]) - (3*Sigma2[i,:,:]**2 + 3*Sigma_times[i,:,:]**2 \
-                   + (Sigma_plus[i,:,:] - np.sqrt(3)*Sigma_minus[i,:,:])**2 - 2/3*Sigma_scalar[i,:,:]) + S_33[i,:,:] \
+                   + (Sigma_plus[i,:,:] - np.sqrt(3)*Sigma_minus[i,:,:])**2 - 1/3*Sigma_scalar[i,:,:]) + S_33[i,:,:] \
                     - 1.5*(2/3*T_33_tilde[i,:,:] - 1/3*T_11_tilde[i,:,:] - 1/3*T_22_tilde[i,:,:])
 
 
@@ -483,9 +501,6 @@ for i in range(np.shape(t)[0]):
                                                 np.abs(H[i,:,:]*E21[i,:,:]),np.abs(H[i,:,:]*E22[i,:,:]),np.abs(H[i,:,:]*E23[i,:,:]),\
                                                     np.abs(H[i,:,:]*E33[i,:,:])])
 
-     #------------------------- Spatial Determinant \sqrt{h} ------------------------------------------------------
-
-    spatial_det[i,:,:] = 1/(H[i,:,:]**3*(E11[i,:,:]*E22[i,:,:]-E12[i,:,:]*E21[i,:,:])*E33[i,:,:])
 
     #------------------------- udot norm ------------------------------------------------------
     udot_norm[i,:,:] = alpha[i,:,:]**(-2)*(e1(alpha[i,:,:],E11[i,:,:],E12[i,:,:],dx)**2 + e2(alpha[i,:,:],E21[i,:,:],E22[i,:,:],dx)**2)
@@ -514,7 +529,8 @@ Kretschmann_Scalar_4D = Weyl_C_scalar + 18.0*(T_00_tilde**2 - 2*T_01_tilde**2 - 
 
 R_0A_Contracted = 9.0*(T_01_tilde**2 + T_02_tilde**2 + T_03_tilde**2)
 R_AB_Contracted = 9.0*(T_11_tilde**2 + T_22_tilde**2 + T_33_tilde**2 + 2.0*(T_12_tilde**2 + T_13_tilde**2 + T_23_tilde**2))
-R_anisotropic_AB = R_AB_Contracted - 3.0*(T_11_tilde + T_22_tilde + T_33_tilde)**2
+# R_anisotropic_AB = R_AB_Contracted - 3.0*(T_11_tilde + T_22_tilde + T_33_tilde)**2
+R_anisotropic_AB = 6.0*((mu + pressure)**2)*(Gamma2**2)*(nu_norm**2)
 
 R_ab_Contracted = 9.0*(T_00_tilde**2 - 2*T_01_tilde**2 - 2*T_02_tilde**2 - 2*T_03_tilde**2 \
                                  + T_11_tilde**2 + 2*T_12_tilde**2 + 2*T_13_tilde**2 + T_22_tilde**2 + 2*T_23_tilde**2 + T_33_tilde**2)
@@ -529,11 +545,31 @@ for i in range(np.shape(t)[0]):
     R_ab_Contracted_Physical[i,:,:] = R_ab_Contracted[i,:,:]*H[i,:,:]**4 
 
 
+
+#----------------------- Compute Density Contrast ------------------------
+density_contrast = np.zeros_like(soln[:,0,:,:])
+hypersurface_volume = compute_integral_abs(spatial_det, dx)  # one value per time
+mu_average = compute_integral_abs(mu[:,:,:]*spatial_det[:,:,:],dx)/hypersurface_volume
+
+for i in range(np.shape(t)[0]):
+    density_contrast[i,:,:] = (np.abs(mu[i,:,:] - mu_average[i]))/mu_average[i]
+
+
 # Hamiltonian_hubble = 1 + ricci_scalar_3/(6*H) - T_00/(3*H**2) - Sigma_scalar/H
 
 H_max = np.max(np.abs(H),axis=(1,2))[:]
 H_max_int = cumulative_trapezoid(H_max,t,initial=0)
 t_var = t
+
+
+V = compute_integral_abs(spatial_det, dx)          # one value per time
+a = (V / V[0])**(1/3)
+aH = a * H[:, 0, 0]                                # H is spatially constant (CMC)
+
+E_weyl_comoving = np.max(E_weyl_norm, axis=(1,2)) * aH**4   # (a^2 E_ab)(a^2 E^ab)
+H_weyl_comoving = np.max(H_weyl_norm, axis=(1,2)) * aH**4
+C_comoving      = np.max(np.abs(Weyl_C_scalar), axis=(1,2)) * aH**4
+R3_comoving     = np.max(np.abs(ricci_scalar_3), axis=(1,2)) * aH**2  
 
 
 #-------------------------------------------------
@@ -546,37 +582,37 @@ def model(t, log_a,b):
 
 
 # # Initial guess for parameters
-x0 = [1,-2/3]
+# x0 = [1,-2/3]
 H1_nu1 = computeH1norm(nu1,dx)
 H1_nu2 = computeH1norm(nu2,dx)
 H1_mu = computeH1norm(mu,dx)
 
-# # # Find peaks of mu norm decay
-peaks_mu, properties = find_peaks(H1_mu, prominence=1e-10)
+# # # # # Find peaks of mu norm decay
+# peaks_mu, properties = find_peaks(H1_mu, prominence=1e-10)
 
-popt, pcov = curve_fit(model, t[peaks_mu[:]], (np.log(H1_mu))[peaks_mu[:]], p0=x0)
-a_fit_mu, b_fit_mu = popt
+# popt, pcov = curve_fit(model, t[peaks_mu[:]], (np.log(H1_mu))[peaks_mu[:]], p0=x0)
+# a_fit_mu, b_fit_mu = popt
 
-# Find peaks of nu1 norm decay
-peaks_nu1, properties = find_peaks(H1_nu1, prominence=1e-10)
-popt, pcov = curve_fit(model, t[peaks_nu1[:]], (np.log(H1_nu1))[peaks_nu1[:]], p0=x0)
-a_fit_nu1, b_fit_nu1 = popt
+# # Find peaks of nu1 norm decay
+# peaks_nu1, properties = find_peaks(H1_nu1, prominence=1e-10)
+# popt, pcov = curve_fit(model, t[peaks_nu1[:]], (np.log(H1_nu1))[peaks_nu1[:]], p0=x0)
+# a_fit_nu1, b_fit_nu1 = popt
 
-def sci_latex(x, decimals=2):
-    """Format a number as LaTeX scientific notation, e.g. 2.34 \times 10^{-4}"""
-    exp = int(np.floor(np.log10(abs(x))))
-    coeff = x / 10**exp
-    return rf'{coeff:.{decimals}f} \cdot 10^{{{exp}}}'
+# def sci_latex(x, decimals=2):
+#     """Format a number as LaTeX scientific notation, e.g. 2.34 \times 10^{-4}"""
+#     exp = int(np.floor(np.log10(abs(x))))
+#     coeff = x / 10**exp
+#     return rf'{coeff:.{decimals}f} \cdot 10^{{{exp}}}'
 
 
 plt.plot(t_var[:],H1_mu,color='tab:blue',label=r'$\|\mu\|_{\dot{H}^{1}}$')
 plt.plot(t_var[:],H1_nu1,color='tab:green',label=r'$\|\nu_{1}\|_{\dot{H}^{1}}$')
 plt.plot(t_var[:],H1_nu2,color='tab:orange',label=r'$\|\nu_{2}\|_{\dot{H}^{1}}$')
 # # plt.plot(t_var[:],computeH1norm(T_01_tilde,dx),color='tab:red',label=r'$\|T^{00}\|_{\dot{H}^{s}}$')
-plt.plot(t_var[peaks_mu],H1_mu[peaks_mu],'x',color='tab:orange',label=r'Numerically Computed Peaks')
-plt.plot(t_var[peaks_nu1],H1_nu1[peaks_nu1],'x',color='tab:orange')#,label=r'Numerically Computed Peaks')
-plt.plot(t_var,np.exp(a_fit_mu + b_fit_mu*t_var),'-.',color='black',label=f'${sci_latex(np.exp(a_fit_mu))}e^{{{b_fit_mu:.3f} \\cdot t}}$')
-plt.plot(t_var,np.exp(a_fit_nu1 + b_fit_nu1*t_var),'--',color='black',label=f'${sci_latex(np.exp(a_fit_nu1))}e^{{{b_fit_nu1:.3f} \\cdot t}}$')
+# plt.plot(t_var[peaks_mu],H1_mu[peaks_mu],'x',color='tab:orange',label=r'Numerically Computed Peaks')
+# plt.plot(t_var[peaks_nu1],H1_nu1[peaks_nu1],'x',color='tab:orange')#,label=r'Numerically Computed Peaks')
+# plt.plot(t_var,np.exp(a_fit_mu + b_fit_mu*t_var),'-.',color='black',label=f'${sci_latex(np.exp(a_fit_mu))}e^{{{b_fit_mu:.3f} \\cdot t}}$')
+# plt.plot(t_var,np.exp(a_fit_nu1 + b_fit_nu1*t_var),'--',color='black',label=f'${sci_latex(np.exp(a_fit_nu1))}e^{{{b_fit_nu1:.3f} \\cdot t}}$')
 plt.legend()
 plt.yscale('log')
 plt.grid(alpha=0.8)
@@ -594,21 +630,26 @@ plt.grid(alpha=0.8)
 # plt.plot(t_var,np.max(nu_norm,axis=(1,2)),label=r'$\max(\nu_{A}\nu^{A})$')
 # plt.plot(t_var[:],compute_integral_abs(spatial_det,dx),label=r'$\int_{\Sigma_{t}}\sqrt{h} \; dx^{1}dx^{2}$')
 # plt.plot(t_var[:],np.max(np.abs(udot_norm),axis=(1,2))[:],label=r'$\max |\dot{U}_{A}\dot{U}^{A}|$')
-plt.plot(t_var[:],np.max(np.abs(Sigma_scalar),axis=(1,2))[:],label=r'$\max |\Sigma_{AB}\Sigma^{AB}|$')
+# plt.plot(t_var[:],np.min(np.abs(Sigma_scalar),axis=(1,2))[:]/np.min(np.abs(Sigma_scalar),axis=(1,2))[0],label=r'$\min |\Sigma_{AB}\Sigma^{AB}|$')
 # plt.plot(t_var[:],np.max(np.abs(T_00_tilde),axis=(1,2))[:],label=r'$\max |T_{00}/(3H^2)|$')
-plt.plot(t_var[:],np.min(np.abs(T_00_tilde),axis=(1,2))[:],label=r'$\min |T_{00}/(3H^2)|$')
-plt.plot(t_var[:],np.max(np.abs(E_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)|$')
-plt.plot(t_var[:],np.max(np.abs(H_weyl_norm),axis=(1,2))[:],label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
+# plt.plot(t_var[:],np.min(np.abs(T_00_tilde),axis=(1,2))[:]/np.min(np.abs(T_00_tilde),axis=(1,2))[0],label=r'$\min |T_{00}/(3H^2)|$')
+# plt.plot(t_var[:],np.max(np.abs(E_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)|$')
+# plt.plot(t_var[:],np.max(np.abs(H_weyl_norm),axis=(1,2))[:],label=r'$\max |H_{AB}H^{AB}/(H^4)|$')
 # plt.plot(t_var[:],np.max(np.abs(E_weyl_norm - H_weyl_norm),axis=(1,2))[:],label=r'$\max |E_{AB}E^{AB}/(H^4)-H_{AB}H^{AB}/(H^4)|$')
-plt.plot(t_var[:],np.max(np.abs(Weyl_C_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{C}/H^4|$')
-plt.plot(t_var[:],np.max(np.abs(Weyl_P_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{P}/H^4|$')
-# plt.plot(t_var[:],np.min(np.abs(Weyl_C_scalar),axis=(1,2))[:],label=r'$\min |\mathcal{C}/H^4|$')
-# plt.plot(t_var[:],np.min(np.abs(Weyl_P_scalar),axis=(1,2))[:],label=r'$\min |\mathcal{P}/H^4|$')
+# plt.plot(t_var[:],np.max(np.abs(Weyl_C_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{C}/H^4|$')
+# plt.plot(t_var[:],np.max(np.abs(Weyl_P_scalar),axis=(1,2))[:],label=r'$\max |\mathcal{P}/H^4|$')
+# plt.plot(t_var[:],np.min(np.abs(Weyl_C_scalar),axis=(1,2))[:]/np.min(np.abs(Weyl_C_scalar),axis=(1,2))[0],label=r'$\min |\mathcal{C}/H^4|$')
+# plt.plot(t_var[:],np.min(np.abs(Weyl_P_scalar),axis=(1,2))[:]/np.min(np.abs(Weyl_C_scalar),axis=(1,2))[0],label=r'$\min |\mathcal{P}/H^4|$')
 # plt.plot(t_var[:],np.max(np.abs(R_ab_Contracted),axis=(1,2))[:],label=r'$\max |R_{ab}R^{ab}/H^4|$')
-# plt.plot(t_var[:],np.max(np.abs(kretschmann_scalar_3),axis=(1,2))[:],label=r'$\max |{}^{(3)}K/H^4|$')
-plt.plot(t_var[:],np.max(np.abs(Kretschmann_Scalar_4D),axis=(1,2))[:],'-',label=r'$\max |\mathcal{K}/H^4|$')
-# plt.plot(t_var[:],np.min(np.abs(Kretschmann_Scalar_4D),axis=(1,2))[:],'-',label=r'$\min |\mathcal{K}/H^4|$')
+# plt.plot(t_var[:],np.min(np.abs(kretschmann_scalar_3),axis=(1,2))[:]/np.min(np.abs(kretschmann_scalar_3),axis=(1,2))[0],label=r'$\min |{}^{(3)}K/H^4|$')
+# plt.plot(t_var[:],np.max(np.abs(Kretschmann_Scalar_4D),axis=(1,2))[:],'-',label=r'$\max |\mathcal{K}/H^4|$')
+# plt.plot(t_var[:],np.min(np.abs(Kretschmann_Scalar_4D),axis=(1,2))[:]/np.min(np.abs(Kretschmann_Scalar_4D),axis=(1,2))[0],'-',label=r'$\min |\mathcal{K}/H^4|$')
+# plt.plot(t_var[:],np.min(np.abs(ricci_scalar_3),axis=(1,2))[:]/np.min(np.abs(ricci_scalar_3),axis=(1,2))[0],'-',label=r'$\min |{}^{(3)}R/H^4|$')
 # plt.plot(t_var[:],np.max(np.abs(Kretschmann_Scalar_4D_Physical),axis=(1,2))[:],'-',label=r'$\max |\mathcal{K}|$')
+plt.plot(t_var,E_weyl_comoving,'-',label=r'$Comoving \max |E^2|$')
+plt.plot(t_var,H_weyl_comoving,'-',label=r'$Comoving \max |H^2|$')
+plt.plot(t_var,C_comoving,'-',label=r'$Comoving \max |\mathcal{C}|$')
+plt.plot(t_var,R3_comoving,'-',label=r'$Comoving \max |{}^{(3)}R|$')
 # plt.plot(t_var[:],np.min(np.abs(Kretschmann_Scalar_4D_Physical),axis=(1,2))[:],'-.',label=r'$\min |\mathcal{K}|$')
 # plt.plot(t_var[:],np.max(max_frame_comp,axis=(1,2))[:],label=r'$\max |E_{A}^{\Omega}|$')
 # plt.plot(t_var[:],np.max(max_frame_comp_phys,axis=(1,2))[:],label=r'$\max |e_{A}^{\Omega}|$')
@@ -688,7 +729,7 @@ plt.show()
 # # Create contour levels
 # levels = np.linspace(vmin, vmax, 50)
 
-# # Create figure and axis
+# Create figure and axis
 # fig, ax = plt.subplots()
 
 
@@ -711,25 +752,29 @@ plt.show()
 #     # vmin = prims[:,i,var,:,:].min()
 #     # vmax = prims[:,i,var,:,:].max()
 
-#     vmin = Weyl_Ricci_Ratio[i,:,:].min()
-#     vmax = Weyl_Ricci_Ratio[i,:,:].max()    
+#     # vmin = Weyl_Ricci_Ratio[i,:,:].min()
+#     # vmax = Weyl_Ricci_Ratio[i,:,:].max()    
+
+
+#     # vmin = density_grad[i,:,:].min()
+#     # vmax = density_grad[i,:,:].max()  
 
 #     # vmin = u_norm[:,i,:,:].min()
 #     # vmax = u_norm[:,i,:,:].max()   
     
 
 #     # Create contour levels
-#     levels = np.linspace(vmin, vmax, 120)
+#     # levels = np.linspace(vmin, vmax, 120)
 #     # levels = np.linspace(0.2, 3.0, 80)
 #     # levels = np.linspace(-1, 1, 100)
 #     # levels = np.linspace(0.0, 1.0, 200)
 
 #     # "Conserved" Variables
-#     plt.contourf(x_coords,y_coords,Weyl_Ricci_Ratio[i,:,:], levels=levels)
+#     # plt.contourf(x_coords,y_coords,Weyl_Ricci_Ratio[i,:,:], levels=levels)
 #     # plt.contourf(x_coords,y_coords,nu_norm[i,:,:], levels=100)
 #     # plt.contourf(x_coords,y_coords,nu1[i,:,:], levels=100)
 #     # plt.contourf(x_coords,y_coords,nu2[i,:,:], levels=100)
-#     # plt.contourf(x_coords,y_coords,density_grad[i,:,:], levels=100)
+#     plt.contourf(x_coords,y_coords,density_grad[i,:,:], levels=200)
 #     # plt.contourf(x_coords,y_coords,zeta[i,:,:], levels=300)
 
 
@@ -753,14 +798,15 @@ plt.show()
 # print(np.max(np.abs(soln[i,:,:,:])))
 
 
-# Create contour levels
-# vmin = soln[i,var,:,:].min()
-# vmax = soln[i,var,:,:].max()
-# vmin = density_grad[i,:,:].min()
-# vmax = density_grad[i,:,:].max()
+# # Create contour levels
+# # vmin = soln[i,var,:,:].min()
+# # vmax = soln[i,var,:,:].max()
+# vmin = density_contrast[0,:,:].min()
+# vmax = density_contrast[0,:,:].max()
 # levels = np.linspace(vmin, vmax, 350)
-# levels = np.linspace(0.0, 1e4, 100)
-# levels = np.linspace(-1.0, 1.0, 100)
+# # levels = np.linspace(1e-6, 0.25, 350)
+# # levels = np.linspace(0.0, 1e4, 100)
+# # levels = np.linspace(-1.0, 1.0, 100)
 
 
 # "Conserved" Variables
@@ -768,16 +814,53 @@ plt.show()
 
 
 # plt.figure(1)
-# cnt = plt.contourf(x_coords,y_coords,Weyl_Ricci_Ratio[0,:,:],levels=200)
+# cnt = plt.contourf(x_coords,y_coords,density_contrast[0,:,:],levels=levels)
 # # plt.contourf(x_coords,y_coords,np.log10(Sigma_scalar[i,:,:]),levels=100)
 # # cnt = plt.contourf(x_coords,y_coords,mu[i,:,:]/np.max(mu[i,:,:]), levels=200)#,label='Zeta Density Grad')
 # plt.colorbar()
 # plt.xlabel(r'$x^{1}$')
 # plt.ylabel(r'$x^{2}$')
-# plt.title(f'$\\mathcal{{C}}/(R_{{ab}}R^{{ab}}), t={t[0]:.2f}$')
+# # plt.title(f'$\\mathcal{{C}}/(R_{{ab}}R^{{ab}}), t={t[0]:.2f}$')
+# plt.title(f'$t={t[0]:.2f}$')
 # cnt.set_edgecolor("face")
-# plt.savefig(f'WeylRatio_t{t[0]:.2f}.png', dpi=200)
+# # plt.savefig(f'WeylRatio_t{t[0]:.2f}.png', dpi=200)
 # # plt.legend()
+
+# plt.figure(2)
+# cnt = plt.contourf(x_coords,y_coords,density_contrast[-200,:,:],levels=levels)
+# # plt.contourf(x_coords,y_coords,np.log10(Sigma_scalar[i,:,:]),levels=100)
+# # cnt = plt.contourf(x_coords,y_coords,mu[i,:,:]/np.max(mu[i,:,:]), levels=200)#,label='Zeta Density Grad')
+# plt.colorbar()
+# plt.xlabel(r'$x^{1}$')
+# plt.ylabel(r'$x^{2}$')
+# plt.title(f'$t={t[-200]:.2f}$')
+# # plt.title(f'$\\mathcal{{C}}/(R_{{ab}}R^{{ab}}), t={t[0]:.2f}$')
+# cnt.set_edgecolor("face")
+
+# plt.figure(3)
+# cnt = plt.contourf(x_coords,y_coords,density_contrast[-100,:,:],levels=levels)
+# # plt.contourf(x_coords,y_coords,np.log10(Sigma_scalar[i,:,:]),levels=100)
+# # cnt = plt.contourf(x_coords,y_coords,mu[i,:,:]/np.max(mu[i,:,:]), levels=200)#,label='Zeta Density Grad')
+# plt.colorbar()
+# plt.xlabel(r'$x^{1}$')
+# plt.ylabel(r'$x^{2}$')
+# plt.title(f'$t={t[-100]:.2f}$')
+# # plt.title(f'$\\mathcal{{C}}/(R_{{ab}}R^{{ab}}), t={t[0]:.2f}$')
+# cnt.set_edgecolor("face")
+
+
+# plt.figure(4)
+# cnt = plt.contourf(x_coords,y_coords,density_contrast[-1,:,:],levels=levels)
+# # plt.contourf(x_coords,y_coords,np.log10(Sigma_scalar[i,:,:]),levels=100)
+# # cnt = plt.contourf(x_coords,y_coords,mu[i,:,:]/np.max(mu[i,:,:]), levels=200)#,label='Zeta Density Grad')
+# plt.colorbar()
+# plt.xlabel(r'$x^{1}$')
+# plt.ylabel(r'$x^{2}$')
+# plt.title(f'$t={t[-1]:.2f}$')
+# # plt.title(f'$\\mathcal{{C}}/(R_{{ab}}R^{{ab}}), t={t[0]:.2f}$')
+# cnt.set_edgecolor("face")
+
+
 
 # plt.figure(2)
 # cnt = plt.contourf(x_coords,y_coords,Weyl_Ricci_Ratio[50,:,:],levels=200)
@@ -813,7 +896,7 @@ plt.show()
 
 
 
-# plt.show()
+plt.show()
 
 
 
